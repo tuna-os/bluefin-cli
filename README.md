@@ -38,9 +38,9 @@ Never post account credentials or API keys in issues or pull requests.
 
 > **Status (2026-11-19):** each release ships prebuilt binary assets:
 > archives for Linux, macOS and Windows, plus native deb and rpm packages
-> (see `.goreleaser.yaml`). The latest tag in the repository is v0.11.23; the
-> [releases page](https://github.com/tuna-os/bluefin-cli/releases/latest) is
-> authoritative for the current version. Package-manager channels depend on
+> (see `.goreleaser.yaml`). The
+> [releases page](https://github.com/tuna-os/bluefin-cli/releases/latest)
+> shows the current version. Package-manager channels depend on
 > external registries that this repository cannot check. Their states come
 > from [`docs/release-publishing.md`](docs/release-publishing.md), last
 > recorded 2026-10-17, and a note marks each path that is not available.
@@ -84,7 +84,7 @@ brew install tuna-os/tap/bluefin-cli
 > **Status (2026-11-19):** GoReleaser publishes the binary formula to
 > [`tuna-os/homebrew-tap`](https://github.com/tuna-os/homebrew-tap) on each
 > release, with the `HOMEBREW_TAP_SSH_KEY` deploy key. The tap has received
-> each release since v0.11.17, and its `Formula/bluefin-cli.rb` is at v0.11.23.
+> each release since v0.11.17.
 > The [release policy](docs/release-publishing.md) keeps this channel at
 > **preview** until a maintainer records a `brew install` check.
 
@@ -105,7 +105,7 @@ winget install --id Hanthor.BluefinCLI --exact
 
 > **Status (last recorded 2026-10-17; not re-verified):** the winget
 > repository had `Hanthor.BluefinCLI` **v0.8.1** (microsoft/winget-pkgs#407090).
-> That version predates the current v0.11.x release line — **installable,
+> That version is older than the current release line — **installable,
 > though not current**. Check the
 > [winget-pkgs listing](https://github.com/microsoft/winget-pkgs/tree/master/manifests/h/Hanthor/BluefinCLI)
 > for the live version. `.github/workflows/winget.yml` is the manual fallback

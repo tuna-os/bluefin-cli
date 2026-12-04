@@ -18,8 +18,10 @@ headers for conventional commits and creates an immutable
 | a `BREAKING CHANGE` footer | major |
 | `docs:`, `test:`, `chore:`, or `refactor:` alone | no release |
 
-The current line is v0.11.x. Before v1.0, users that need a fixed interface
-should pin an exact version. The project has not yet declared compatibility
+The project is before v1.0, so all versions are v0.x. The
+[latest release](https://github.com/tuna-os/bluefin-cli/releases/latest) shows
+the current version. Before v1.0, users that need a fixed interface should pin
+an exact version. The project has not yet declared compatibility
 guarantees in the roadmap's v1 gate. Install scripts accept
 `BLUEFIN_CLI_VERSION` for that purpose.
 
