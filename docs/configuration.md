@@ -34,7 +34,7 @@ and [Windows](setup-windows.md).
 | `bundles.default_path` | `shared/usr/share/ublue-os/homebrew` | Same as above. |
 | `game.high_score` | `0` | The hidden dino game in the TUI header. |
 | `update.last_check` | unset | `bluefin-cli menu`, to throttle the update check to once per 24h. |
-| `profile.gist_id` | unset | `bluefin-cli profile sync`, to remember which GitHub Gist a profile is synced to. |
+| `profile.gist_id` | unset | `bluefin-cli profile push` on the first push, or `bluefin-cli profile pull <gist-id>` when no ID is set. It keeps the GitHub Gist ID for the profile. See [Sync with a GitHub gist](profiles.md#3-sync-with-a-github-gist). |
 
 ### Example
 
