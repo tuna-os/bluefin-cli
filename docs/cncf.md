@@ -5,6 +5,7 @@
 
 **Core & Management**
 - [argo](https://argoproj.io): Get stuff done with container-native workflows for Kubernetes
+- [argocd](https://argoproj.github.io/cd/): GitOps Continuous Delivery for Kubernetes
 - [cilium-cli](https://cilium.io): CLI to install, manage & troubleshoot Kubernetes clusters running Cilium
 - [coredns](https://coredns.io/): DNS server that chains plugins
 - [crossplane](https://github.com/crossplane/crossplane): Build control planes without needing to write code
@@ -18,10 +19,11 @@
 - [istioctl](https://istio.io/): Istio configuration command-line utility
 - [kn](https://github.com/knative/client): Command-line interface for managing Knative Serving and Eventing resources
 - [kubernetes-cli](https://kubernetes.io/docs/reference/kubectl/): Kubernetes command-line interface
+- [kind](https://kind.sigs.k8s.io/): Run local Kubernetes cluster in Docker
+- [minikube](https://minikube.sigs.k8s.io/): Run a Kubernetes cluster locally
 - [linkerd](https://linkerd.io): Command-line utility to interact with linkerd
 - [opa](https://www.openpolicyagent.org): Open source, general-purpose policy engine
 - [prometheus](https://prometheus.io/): Service monitoring system and time series database
-- [tiup](https://www.pingcap.com): TiDB is a MySQL compatible distributed database, and tiup is a component manager for testing and using TiDB locally
 - [vitess](https://vitess.io): Database clustering system for horizontal scaling of MySQL
 - [cmctl](https://cert-manager.io): Command-line tool to manage cert-manager
 - [nerdctl](https://github.com/containerd/nerdctl): ContaiNERD CTL - Docker-compatible CLI for containerd
@@ -57,15 +59,13 @@
 - `kubectl-cnpg`
 - `devspace`
 - `k8sgpt`
-- `kcl`
 - `kitops`
 - `kwctl` (Kubewarden)
 - `kumactl`
 - `mesheryctl`
 - `microcks-cli`
 - `porter`
-- `telepresence`
-- `tremor-runtime`
+- `telepresence-oss`
 - `wasmedge`
 - `k0sctl`
 - `k3d`

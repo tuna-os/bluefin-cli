@@ -2,19 +2,22 @@
 
 The following AI-related tools are available in the `ai` bundle.
 
-- `aichat`
 - `block-goose-cli`
 - `crush`
-- `gemini-cli`
-- `kimi-cli`
+- `kimi-code`
+- `linux-mcp-server`
 - `llm`
+- `llmfit`
+- `llmman`
 - `mistral-vibe`
-- `mods`
-- `opencode`
+- `opencode-v2`
 - `qwen-code`
-- `ramalama`
-- `whisper-cpp`
+- `antigravity-cli` (cask)
+- `antigravity-linux` (cask)
 - `claude-code` (cask)
 - `codex` (cask)
 - `copilot-cli` (cask)
+- `goose-linux` (cask)
 - `lm-studio-linux` (cask)
+- `opencode-desktop-linux` (cask)
+- `ai.jan.Jan` (Flatpak)

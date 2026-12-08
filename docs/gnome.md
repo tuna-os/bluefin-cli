@@ -3,7 +3,6 @@
 *A curated collection of GNOME Circle and community applications available as Flatpaks.*
 
 - `Biblioteca`
-- `Damask`
 - `Dialect`
 - `EarTag`
 - `Elastic`
