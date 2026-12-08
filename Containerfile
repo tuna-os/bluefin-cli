@@ -27,7 +27,7 @@ COPY . .
 RUN go build -o bluefin-cli
 
 # Test stage - set up base environment first (cached)
-FROM registry.fedoraproject.org/fedora:46@sha256:4cc35416b4ebaffa897b56316b747b82a4b6a6c8794d556034abefd3ab4b61d1
+FROM registry.fedoraproject.org/fedora:46@sha256:349403620f6aa88581a7b34539eacfeec3163fe81b175748664e80f62969e0cf
 
 # Install runtime dependencies for testing (cached layer)
 RUN dnf install -y bash zsh fish curl git grep findutils coreutils && dnf clean all
