@@ -13,7 +13,7 @@ bluefin-cli shell config [flags]
 ### Options
 
 ```
-  -h, --help   help for config
+  -h, --help[=true|false]   help for config
 ```
 
 ### SEE ALSO

@@ -14,8 +14,8 @@ bluefin-cli sunset [flags]
 
 ```
       --day-wallpaper string     Path to the day wallpaper image
-      --enable                   Enable or disable sunset switching
-  -h, --help                     help for sunset
+      --enable[=true|false]      Enable or disable sunset switching
+  -h, --help[=true|false]        help for sunset
       --latitude float           Latitude for solar calculations
       --longitude float          Longitude for solar calculations
       --night-wallpaper string   Path to the night wallpaper image

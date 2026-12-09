@@ -9,9 +9,9 @@ bluefin-cli brewfile add <name> [flags]
 ### Options
 
 ```
-      --file string   Brewfile path (default: ~/Brewfile)
-  -h, --help          help for add
-      --kind string   Entry kind: brew, cask, winget, scoop, choco (default "brew")
+      --file string         Brewfile path (default: ~/Brewfile)
+  -h, --help[=true|false]   help for add
+      --kind string         Entry kind: brew, cask, winget, scoop, choco (default "brew")
 ```
 
 ### SEE ALSO

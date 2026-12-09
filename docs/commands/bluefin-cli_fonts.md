@@ -13,7 +13,7 @@ bluefin-cli fonts [flags]
 ### Options
 
 ```
-  -h, --help   help for fonts
+  -h, --help[=true|false]   help for fonts
 ```
 
 ### SEE ALSO

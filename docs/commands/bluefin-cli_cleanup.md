@@ -14,7 +14,7 @@ bluefin-cli cleanup [flags]
 ### Options
 
 ```
-  -h, --help   help for cleanup
+  -h, --help[=true|false]   help for cleanup
 ```
 
 ### SEE ALSO

@@ -19,10 +19,10 @@ bluefin-cli uninstall [flags]
 ### Options
 
 ```
-  -h, --help          help for uninstall
-      --keep-config   Keep Bluefin shell preferences JSON
-      --modules       Uninstall PowerShell modules managed by Bluefin CLI (default true)
-      --software      Uninstall managed software packages (default true)
+  -h, --help[=true|false]          help for uninstall
+      --keep-config[=true|false]   Keep Bluefin shell preferences JSON
+      --modules[=true|false]       Uninstall PowerShell modules managed by Bluefin CLI (default true)
+      --software[=true|false]      Uninstall managed software packages (default true)
 ```
 
 ### SEE ALSO

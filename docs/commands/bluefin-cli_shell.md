@@ -31,7 +31,7 @@ bluefin-cli shell [shell] [on|off] [flags]
 ### Options
 
 ```
-  -h, --help   help for shell
+  -h, --help[=true|false]   help for shell
 ```
 
 ### SEE ALSO

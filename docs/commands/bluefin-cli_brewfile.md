@@ -19,7 +19,7 @@ applies all of it, and 'list' shows the entries. The interactive menu
 ### Options
 
 ```
-  -h, --help   help for brewfile
+  -h, --help[=true|false]   help for brewfile
 ```
 
 ### SEE ALSO

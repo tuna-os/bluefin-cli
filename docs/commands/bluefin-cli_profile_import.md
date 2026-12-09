@@ -9,7 +9,7 @@ bluefin-cli profile import <file> [flags]
 ### Options
 
 ```
-  -h, --help   help for import
+  -h, --help[=true|false]   help for import
 ```
 
 ### SEE ALSO

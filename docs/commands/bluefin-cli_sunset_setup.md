@@ -9,7 +9,7 @@ bluefin-cli sunset setup [flags]
 ### Options
 
 ```
-  -h, --help   help for setup
+  -h, --help[=true|false]   help for setup
 ```
 
 ### SEE ALSO

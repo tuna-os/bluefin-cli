@@ -13,7 +13,7 @@ bluefin-cli starship [flags]
 ### Options
 
 ```
-  -h, --help   help for starship
+  -h, --help[=true|false]   help for starship
 ```
 
 ### SEE ALSO

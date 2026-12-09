@@ -17,7 +17,7 @@ bluefin-cli motd toggle [shell|all] [on|off] [flags]
 ### Options
 
 ```
-  -h, --help   help for toggle
+  -h, --help[=true|false]   help for toggle
 ```
 
 ### SEE ALSO

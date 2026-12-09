@@ -13,7 +13,7 @@ bluefin-cli starship theme [flags]
 ### Options
 
 ```
-  -h, --help   help for theme
+  -h, --help[=true|false]   help for theme
 ```
 
 ### SEE ALSO

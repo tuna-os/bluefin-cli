@@ -9,8 +9,8 @@ bluefin-cli brewfile install [flags]
 ### Options
 
 ```
-      --file string   Brewfile path (default: ~/Brewfile)
-  -h, --help          help for install
+      --file string         Brewfile path (default: ~/Brewfile)
+  -h, --help[=true|false]   help for install
 ```
 
 ### SEE ALSO

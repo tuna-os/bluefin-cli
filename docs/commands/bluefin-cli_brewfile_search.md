@@ -9,8 +9,8 @@ bluefin-cli brewfile search <query> [flags]
 ### Options
 
 ```
-      --file string   Brewfile path (default: ~/Brewfile)
-  -h, --help          help for search
+      --file string         Brewfile path (default: ~/Brewfile)
+  -h, --help[=true|false]   help for search
 ```
 
 ### SEE ALSO

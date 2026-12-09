@@ -15,7 +15,7 @@ bluefin-cli wallpaper [image] [flags]
 ### Options
 
 ```
-  -h, --help   help for wallpaper
+  -h, --help[=true|false]   help for wallpaper
 ```
 
 ### SEE ALSO

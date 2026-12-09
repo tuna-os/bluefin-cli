@@ -13,7 +13,7 @@ bluefin-cli install list [flags]
 ### Options
 
 ```
-  -h, --help   help for list
+  -h, --help[=true|false]   help for list
 ```
 
 ### SEE ALSO

@@ -37,23 +37,23 @@ bluefin-cli init [bash|zsh|fish|ash|nu|powershell|pwsh] [flags]
 ### Options
 
 ```
-      --atuin             Enable Atuin
-      --bat               Enable Bat (default true)
-      --carapace          Enable Carapace
-      --direnv            Enable Direnv
-      --eza               Enable Eza (default true)
-      --fzf               Enable Fzf (default true)
-      --glow              Enable Glow (default true)
-      --gsudo             Enable Gsudo (default true)
-  -h, --help              help for init
-      --mise              Enable Mise
-      --motd              Enable MOTD (default true)
-      --starship          Enable Starship (default true)
-      --ugrep             Enable Ugrep
-      --uutilscoreutils   Enable UutilsCoreutils (default true)
-      --uutilsdiffutils   Enable UutilsDiffutils (default true)
-      --uutilsfindutils   Enable UutilsFindutils (default true)
-      --zoxide            Enable Zoxide (default true)
+      --atuin[=true|false]             Enable Atuin
+      --bat[=true|false]               Enable Bat (default true)
+      --carapace[=true|false]          Enable Carapace
+      --direnv[=true|false]            Enable Direnv
+      --eza[=true|false]               Enable Eza (default true)
+      --fzf[=true|false]               Enable Fzf (default true)
+      --glow[=true|false]              Enable Glow (default true)
+      --gsudo[=true|false]             Enable Gsudo (default true)
+  -h, --help[=true|false]              help for init
+      --mise[=true|false]              Enable Mise
+      --motd[=true|false]              Enable MOTD (default true)
+      --starship[=true|false]          Enable Starship (default true)
+      --ugrep[=true|false]             Enable Ugrep
+      --uutilscoreutils[=true|false]   Enable UutilsCoreutils (default true)
+      --uutilsdiffutils[=true|false]   Enable UutilsDiffutils (default true)
+      --uutilsfindutils[=true|false]   Enable UutilsFindutils (default true)
+      --zoxide[=true|false]            Enable Zoxide (default true)
 ```
 
 ### SEE ALSO

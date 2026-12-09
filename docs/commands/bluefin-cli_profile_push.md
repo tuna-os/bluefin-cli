@@ -9,7 +9,7 @@ bluefin-cli profile push [flags]
 ### Options
 
 ```
-  -h, --help   help for push
+  -h, --help[=true|false]   help for push
 ```
 
 ### SEE ALSO
