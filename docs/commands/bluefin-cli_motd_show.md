@@ -24,8 +24,8 @@ bluefin-cli motd show [flags]
 ### Options
 
 ```
-  -h, --help         help for show
-      --if-enabled   Show nothing when the MOTD is off
+  -h, --help[=true|false]         help for show
+      --if-enabled[=true|false]   Show nothing when the MOTD is off
 ```
 
 ### SEE ALSO

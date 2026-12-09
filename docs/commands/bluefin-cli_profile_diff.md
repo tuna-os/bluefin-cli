@@ -9,8 +9,8 @@ bluefin-cli profile diff <file> [flags]
 ### Options
 
 ```
-      --exit-code   Exit non-zero when drift exists (for scripts)
-  -h, --help        help for diff
+      --exit-code[=true|false]   Exit non-zero when drift exists (for scripts)
+  -h, --help[=true|false]        help for diff
 ```
 
 ### SEE ALSO

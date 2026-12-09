@@ -9,8 +9,8 @@ bluefin-cli brewfile dump [flags]
 ### Options
 
 ```
-      --file string   Brewfile path (default: ~/Brewfile)
-  -h, --help          help for dump
+      --file string         Brewfile path (default: ~/Brewfile)
+  -h, --help[=true|false]   help for dump
 ```
 
 ### SEE ALSO

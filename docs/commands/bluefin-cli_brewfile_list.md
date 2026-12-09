@@ -9,8 +9,8 @@ bluefin-cli brewfile list [flags]
 ### Options
 
 ```
-      --file string   Brewfile path (default: ~/Brewfile)
-  -h, --help          help for list
+      --file string         Brewfile path (default: ~/Brewfile)
+  -h, --help[=true|false]   help for list
 ```
 
 ### SEE ALSO

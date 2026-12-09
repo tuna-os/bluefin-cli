@@ -9,7 +9,7 @@ bluefin-cli menu [flags]
 ### Options
 
 ```
-  -h, --help   help for menu
+  -h, --help[=true|false]   help for menu
 ```
 
 ### SEE ALSO

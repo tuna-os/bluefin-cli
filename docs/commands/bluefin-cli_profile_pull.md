@@ -9,7 +9,7 @@ bluefin-cli profile pull [gist-id] [flags]
 ### Options
 
 ```
-  -h, --help   help for pull
+  -h, --help[=true|false]   help for pull
 ```
 
 ### SEE ALSO

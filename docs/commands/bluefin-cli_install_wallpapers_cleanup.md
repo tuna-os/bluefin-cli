@@ -13,8 +13,8 @@ bluefin-cli install wallpapers cleanup [flags]
 ### Options
 
 ```
-      --all    Also uninstall known wallpaper casks and remove local wallpaper folders
-  -h, --help   help for cleanup
+      --all[=true|false]    Also uninstall known wallpaper casks and remove local wallpaper folders
+  -h, --help[=true|false]   help for cleanup
 ```
 
 ### SEE ALSO

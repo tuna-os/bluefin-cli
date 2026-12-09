@@ -21,7 +21,7 @@ bluefin-cli [flags]
 ### Options
 
 ```
-  -h, --help   help for bluefin-cli
+  -h, --help[=true|false]   help for bluefin-cli
 ```
 
 ### SEE ALSO

@@ -25,10 +25,10 @@ bluefin-cli countme [flags]
 ### Options
 
 ```
-      --disable   Persistently opt out of anonymous usage counting
-      --enable    Re-enable anonymous usage counting after opting out
-  -h, --help      help for countme
-      --status    Show current countme configuration (default behaviour)
+      --disable[=true|false]   Persistently opt out of anonymous usage counting
+      --enable[=true|false]    Re-enable anonymous usage counting after opting out
+  -h, --help[=true|false]      help for countme
+      --status[=true|false]    Show current countme configuration (default behaviour)
 ```
 
 ### SEE ALSO

@@ -9,9 +9,9 @@ bluefin-cli doctor [flags]
 ### Options
 
 ```
-      --bench   Benchmark interactive shell startup vs a bare shell
-      --fix     Apply safe automatic fixes before reporting
-  -h, --help    help for doctor
+      --bench[=true|false]   Benchmark interactive shell startup vs a bare shell
+      --fix[=true|false]     Apply safe automatic fixes before reporting
+  -h, --help[=true|false]    help for doctor
 ```
 
 ### SEE ALSO

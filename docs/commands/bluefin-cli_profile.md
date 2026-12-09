@@ -13,7 +13,7 @@ flavor) as a portable JSON document, and replay it on another machine:
 ### Options
 
 ```
-  -h, --help   help for profile
+  -h, --help[=true|false]   help for profile
 ```
 
 ### SEE ALSO

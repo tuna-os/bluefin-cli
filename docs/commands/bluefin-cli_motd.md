@@ -13,7 +13,7 @@ bluefin-cli motd [flags]
 ### Options
 
 ```
-  -h, --help   help for motd
+  -h, --help[=true|false]   help for motd
 ```
 
 ### SEE ALSO

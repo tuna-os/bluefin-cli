@@ -18,8 +18,8 @@ bluefin-cli update [flags]
 ### Options
 
 ```
-      --check   Only check whether an update is available
-  -h, --help    help for update
+      --check[=true|false]   Only check whether an update is available
+  -h, --help[=true|false]    help for update
 ```
 
 ### SEE ALSO

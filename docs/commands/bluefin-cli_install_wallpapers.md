@@ -13,9 +13,9 @@ bluefin-cli install wallpapers [cask...] [flags]
 ### Options
 
 ```
-  -h, --help              help for wallpapers
-      --non-interactive   Skip prompts and use flag values
-      --yes               Non-interactive shortcut: run sunset setup after install
+  -h, --help[=true|false]              help for wallpapers
+      --non-interactive[=true|false]   Skip prompts and use flag values
+      --yes[=true|false]               Non-interactive shortcut: run sunset setup after install
 ```
 
 ### SEE ALSO

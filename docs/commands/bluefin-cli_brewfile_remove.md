@@ -9,8 +9,8 @@ bluefin-cli brewfile remove <name>... [flags]
 ### Options
 
 ```
-      --file string   Brewfile path (default: ~/Brewfile)
-  -h, --help          help for remove
+      --file string         Brewfile path (default: ~/Brewfile)
+  -h, --help[=true|false]   help for remove
 ```
 
 ### SEE ALSO

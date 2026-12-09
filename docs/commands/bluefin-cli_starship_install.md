@@ -13,7 +13,7 @@ bluefin-cli starship install [flags]
 ### Options
 
 ```
-  -h, --help   help for install
+  -h, --help[=true|false]   help for install
 ```
 
 ### SEE ALSO

@@ -9,7 +9,7 @@ bluefin-cli profile export [file] [flags]
 ### Options
 
 ```
-  -h, --help   help for export
+  -h, --help[=true|false]   help for export
 ```
 
 ### SEE ALSO
