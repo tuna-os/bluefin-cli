@@ -61,15 +61,8 @@ the current state of uwelcome.`,
 		if target == "all" || target == "" {
 			targets = []string{"bash", "zsh", "fish"}
 		}
-		for _, sh := range targets {
-			cfg, err := shell.LoadConfig(sh)
-			if err != nil {
-				cfg = shell.DefaultConfig(sh)
-			}
-			cfg.SetEnabled("Motd", enable)
-			if err := shell.SaveConfig(cfg); err != nil {
-				return fmt.Errorf("saving %s config: %w", sh, err)
-			}
+		if _, err := motdController.SetEnabled(targets, enable); err != nil {
+			return err
 		}
 		state := "disabled"
 		if enable {
