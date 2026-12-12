@@ -6,7 +6,7 @@
 # packages whose signatures no longer match the image keyring, breaking
 # `dnf install` (tuna-os/bluefin-cli#167; same defect as wootc#135,
 # protota#226). Re-bump once the upstream image is fixed.
-FROM registry.fedoraproject.org/fedora:45@sha256:781a22526f6639ccf964f54f4974e45f61354ac2d3840381fc00619984f620ce AS builder
+FROM registry.fedoraproject.org/fedora:45@sha256:880882b72a8a2cb0ea385a00e5082b19b3310777157c335e3817c31ac9ae76e3 AS builder
 
 # Install Go and build dependencies (this layer is cached unless Fedora updates)
 RUN dnf install -y golang git && dnf clean all
@@ -27,7 +27,7 @@ COPY . .
 RUN go build -o bluefin-cli
 
 # Test stage - set up base environment first (cached)
-FROM registry.fedoraproject.org/fedora:46@sha256:9c08f5acc133e2bef82bfe7aacf840fd30ddc15d1ef060937cec3cfe64d75961
+FROM registry.fedoraproject.org/fedora:46@sha256:87603fbfc856974d9ba5a6670e9eb9232c8f6b92513f2fd8b2b74acf937f4d8a
 
 # Install runtime dependencies for testing (cached layer)
 RUN dnf install -y bash zsh fish curl git grep findutils coreutils && dnf clean all
