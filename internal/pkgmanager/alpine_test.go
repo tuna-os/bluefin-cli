@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/tuna-os/bluefin-cli/internal/env"
 )
 
 func writeExecutable(t *testing.T, dir, name, body string) {
@@ -67,5 +69,43 @@ func TestInstallAlpineAPKUsesSudo(t *testing.T) {
 	}
 	if got := strings.TrimSpace(string(data)); got != "apk add starship" {
 		t.Fatalf("call = %q", got)
+	}
+}
+
+func TestInstallAlpineAPK_UsesSudoNonInteractiveWhenTerminalOwned(t *testing.T) {
+	dir := t.TempDir()
+	log := filepath.Join(dir, "calls")
+	writeExecutable(t, dir, "sudo", "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$CALL_LOG\"\n")
+	t.Setenv("PATH", dir)
+	t.Setenv("CALL_LOG", log)
+	defer env.HoldTerminal()()
+
+	if err := InstallAlpine(APK, "starship"); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.TrimSpace(string(data)); got != "-n apk add starship" {
+		t.Fatalf("call = %q, want %q", got, "-n apk add starship")
+	}
+}
+
+func TestInstallAlpineAPK_TerminalOwnedFailureSuggestsColdbrew(t *testing.T) {
+	dir := t.TempDir()
+	log := filepath.Join(dir, "calls")
+	writeExecutable(t, dir, "sudo", "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$CALL_LOG\"\nexit 1\n")
+	t.Setenv("PATH", dir)
+	t.Setenv("CALL_LOG", log)
+	defer env.HoldTerminal()()
+
+	err := InstallAlpine(APK, "starship")
+	if err == nil {
+		t.Fatal("expected error when sudo -n fails")
+	}
+	msg := err.Error()
+	if !strings.Contains(msg, "sudo apk add coldbrew") || !strings.Contains(msg, "terminal") {
+		t.Errorf("error %q should advise running 'sudo apk add coldbrew' in a terminal", msg)
 	}
 }
