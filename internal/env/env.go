@@ -40,6 +40,44 @@ func GetConfigDir() (string, error) {
 	return homeConfig, nil
 }
 
+// ConfigFile resolves the path of one configuration file.
+// It prefers ~/.config/bluefin-cli/<name> if that file exists, then
+// $HOMEBREW_PREFIX/etc/bluefin-cli/<name> if that file exists, and finally
+// falls back to ~/.config/bluefin-cli/<name>.
+//
+// The rule is per file, not per directory: creating ~/.config/bluefin-cli
+// does not change where a file that already exists under the Homebrew
+// prefix is read or written. Callers that write the file create its parent
+// directory.
+func ConfigFile(name string) (string, error) {
+	home, err := getHomeDir()
+	if err != nil {
+		return "", err
+	}
+	homeFile := filepath.Join(home, ".config", "bluefin-cli", name)
+
+	// 1. Prefer the user's copy of this file.
+	if fileExists(homeFile) {
+		return homeFile, nil
+	}
+
+	// 2. Keep using the Homebrew copy while that is the one that exists.
+	if prefix := os.Getenv("HOMEBREW_PREFIX"); prefix != "" {
+		prefixFile := filepath.Join(prefix, "etc", "bluefin-cli", name)
+		if fileExists(prefixFile) {
+			return prefixFile, nil
+		}
+	}
+
+	// 3. New files belong in the user config directory.
+	return homeFile, nil
+}
+
+func fileExists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
+}
+
 // EnsureConfigDir creates the configuration directory if it doesn't exist
 func EnsureConfigDir() (string, error) {
 	path, err := GetConfigDir()

@@ -1,6 +1,7 @@
 package shell
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -9,14 +10,11 @@ import (
 )
 
 func TestConfigData(t *testing.T) {
-	// Setup temp home
+	// Setup temp home. HOME must be sandboxed too: state files that do not
+	// exist yet resolve to ~/.config/bluefin-cli, not to HOMEBREW_PREFIX.
 	tmpHome := t.TempDir()
-	if err := os.Setenv("HOMEBREW_PREFIX", tmpHome); err != nil {
-		t.Fatalf("Failed to set mock HOMEBREW_PREFIX: %v", err)
-	}
-	defer func() {
-		_ = os.Unsetenv("HOMEBREW_PREFIX")
-	}()
+	setTestHome(t, tmpHome)
+	t.Setenv("HOMEBREW_PREFIX", tmpHome)
 
 	// Test Default Config
 	cfg := DefaultConfig("bash")
@@ -103,5 +101,56 @@ func TestInitSyncSkipsOptInTools(t *testing.T) {
 	}
 	if !strings.Contains(script, "export BLUEFIN_SHELL_ENABLE_ATUIN=0") {
 		t.Error("init script turned atuin on although it is opt-in")
+	}
+}
+
+// TestSaveConfig_StateSurvivesConfigDirCreation is a regression test for
+// tuna-os/bluefin-cli#584: with HOMEBREW_PREFIX set, creating
+// ~/.config/bluefin-cli must not move shell.json away from the copy the
+// user's shell integration actually reads.
+func TestSaveConfig_StateSurvivesConfigDirCreation(t *testing.T) {
+	home := t.TempDir()
+	setTestHome(t, home)
+	prefix := t.TempDir()
+	t.Setenv("HOMEBREW_PREFIX", prefix)
+
+	brewConfig := filepath.Join(prefix, "etc", "bluefin-cli", "shell.json")
+	if err := os.MkdirAll(filepath.Dir(brewConfig), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	seed := Config{"eza": false, "motd": false}
+	data, err := json.Marshal(seed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(brewConfig, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	// config.Save() creates the home directory; it must not move the state.
+	homeConfig := filepath.Join(home, ".config", "bluefin-cli")
+	if err := os.MkdirAll(filepath.Join(homeConfig, "bundles"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	cfg := DefaultConfig("bash")
+	cfg.SetEnabled("Eza", false)
+	if err := SaveConfig(cfg); err != nil {
+		t.Fatalf("SaveConfig() returned error: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(homeConfig, "shell.json")); !os.IsNotExist(err) {
+		t.Fatalf("shell.json was created in the home config dir instead of %s", brewConfig)
+	}
+
+	loaded, err := LoadConfig("bash")
+	if err != nil {
+		t.Fatalf("LoadConfig() returned error: %v", err)
+	}
+	if loaded.IsEnabled("Eza") {
+		t.Fatal("Eza opt-out was lost after creating the home config dir")
+	}
+	if loaded.IsEnabled("Starship") != cfg.IsEnabled("Starship") {
+		t.Fatalf("LoadConfig() read the wrong file: got starship=%v, want %v",
+			loaded.IsEnabled("Starship"), cfg.IsEnabled("Starship"))
 	}
 }
