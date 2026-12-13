@@ -42,9 +42,19 @@ jobs:
           npm ci --ignore-scripts --prefix "$RUNNER_TEMP/release-tools"
           echo "$RUNNER_TEMP/release-tools/node_modules/.bin" >> "$GITHUB_PATH"
 
+      # goreleaser-action checks the signature on the GoReleaser checksums
+      # file only when cosign is on PATH. Without cosign it skips the check.
+      - name: Install cosign
+        uses: sigstore/cosign-installer@v4.1.4
+
+      # One exact GoReleaser release, not the action's default range
+      # ("~> v2"). This job holds the release token and the tap deploy key,
+      # and a release needs no person, so a new GoReleaser must arrive in a
+      # reviewed change. Keep it equal to the version in ci.yml.
       - name: Install GoReleaser
         uses: goreleaser/goreleaser-action@v7.3.0
         with:
+          version: v2.20.6
           install-only: true
 
       - name: Semantic Release
