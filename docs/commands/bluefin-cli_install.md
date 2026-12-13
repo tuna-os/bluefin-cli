@@ -7,12 +7,14 @@ Install tool bundles
 Install predefined bundles or custom Brewfiles.
 
 Available bundles:
-- ai: AI tools (Goose, Codex, Gemini, Ramalama, etc.)
-- cli: CLI essentials (gh, chezmoi, etc.)
+- ai: AI tools: Goose, Codex, Claude Code, OpenCode, etc.
+- cli: CLI essentials: GitHub CLI, chezmoi, etc.
 - cncf: Cloud Native Computing Foundation tools.
 - experimental-ide: Experimental IDE tools.
-- ide: IDE tools (VS Code, JetBrains Toolbox, etc.)
-- k8s: Kubernetes tools (kubectl, k9s, kubectx, etc.)
+- fonts: Desktop fonts: Arial, Aptos, Fluent, OpenDyslexic, etc.
+- full-desktop: Full GNOME Desktop apps.
+- ide: IDE tools: VS Code, JetBrains Toolbox, etc.
+- k8s: Kubernetes tools: kubectl, k9s, kubectx, etc.
 
 Or provide a path to a local Brewfile.
 
