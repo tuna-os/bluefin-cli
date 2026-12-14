@@ -12,7 +12,7 @@ Available bundles:
 - cncf: Cloud Native Computing Foundation tools.
 - experimental-ide: Experimental IDE tools.
 - fonts: Desktop fonts: Arial, Aptos, Fluent, OpenDyslexic, etc.
-- full-desktop: Full GNOME Desktop apps.
+- full-desktop: Apps for the full GNOME desktop.
 - ide: IDE tools: VS Code, JetBrains Toolbox, etc.
 - k8s: Kubernetes tools: kubectl, k9s, kubectx, etc.
 
