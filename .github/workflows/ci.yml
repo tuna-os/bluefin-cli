@@ -131,6 +131,24 @@ jobs:
           exit 1
         fi
 
+  # The Auto-QA policy is data, but it is not inert: this job runs the
+  # dependency-free tuner against its tests and holds the committed
+  # .github/auto-qa-tuning.json to the tuner's schema and to workflows that
+  # exist in this repository. No scheduled job changes the thresholds; a
+  # proposal is applied only after review.
+  auto-qa:
+    name: Auto-QA tuner
+    runs-on: ubuntu-26.04
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
+
+    - name: Run tuner and configuration contract tests
+      run: node --test scripts/test-auto-qa-tuner.mjs scripts/test-auto-qa-config.mjs
+
   # Same variant matrix as `test`: ./test/ execs the binary at the repo root,
   # so each variant has to be exercised against its own build.
   integration-test:
