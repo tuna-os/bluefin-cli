@@ -52,7 +52,7 @@ var bundles = map[string]BundleSpec{
 	},
 	"full-desktop": {
 		File:        "full-desktop.Brewfile",
-		Description: "Full GNOME Desktop apps.",
+		Description: "Apps for the full GNOME desktop.",
 		Path:        "bluefin/usr/share/ublue-os/homebrew",
 	},
 	"ide": {
