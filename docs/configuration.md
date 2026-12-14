@@ -13,7 +13,7 @@ plain YAML if you want to inspect or script against it.
 
 ### Location
 
-Every file is resolved on its own, in this order
+The code resolves every file on its own, in this order
 ([`internal/env.ConfigFile`](../internal/env/env.go)):
 
 1. `~/.config/bluefin-cli/<file>` if that file already exists.
@@ -21,12 +21,12 @@ Every file is resolved on its own, in this order
    environment variable is set and that file exists there.
 3. `~/.config/bluefin-cli/<file>` otherwise (created on first write).
 
-The rule is per file, not per directory. Creating `~/.config/bluefin-cli`
+The rule is per file, not per directory. Creation of `~/.config/bluefin-cli`
 (with `config.Save()`, or by hand for `bundles/`) does not move a file that
 already lives under `$HOMEBREW_PREFIX/etc/bluefin-cli`; the Homebrew copy keeps
 being read and written. The same rule covers `config.yaml` and the state files
 `countme.json`, `shell.json`, `motd.json`, and `sunset.json`, so no state is
-lost when the home config directory appears.
+lost when `~/.config/bluefin-cli` appears.
 
 For steps on each platform, see the setup guides for [Linux](setup-linux.md), [macOS](setup-macos.md),
 and [Windows](setup-windows.md).
