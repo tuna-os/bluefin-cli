@@ -26,6 +26,11 @@ The repository produces two binaries from the same source:
   coldbrew/apk path, and `shell.go` keeps only enablement, init rendering and
   status. Do not name a new file with a `_windows`/`_linux`/`_darwin` suffix
   unless you mean the GOOS build constraint that comes with it.
+- `internal/pkgmanager/` holds the package-manager adapters shared by
+  `internal/shell/` and `internal/install/`: `alpine.go` (coldbrew/apk) and
+  `winget.go` (finding winget, the installed check, installing through
+  `gsudo`). Package installs and installed checks go through these from both
+  menus, so a fix to a backend goes here and reaches both.
 - `internal/install/` handles packages, bundles, and wallpaper collections.
   Brewfiles and wallpaper metadata are embedded from
   `internal/install/resources/`; update them with `just update-resources`, which

@@ -2,6 +2,7 @@ package install
 
 import (
 	"os"
+	"path/filepath"
 	"slices"
 	"sync"
 	"testing"
@@ -147,28 +148,28 @@ func TestWindowsCandidatesIncludesAliases(t *testing.T) {
 	}
 }
 
-func TestAvailableWindowsManagersPriority(t *testing.T) {
-	originalLookPath := windowsLookPath
-	defer func() {
-		windowsLookPath = originalLookPath
-	}()
+// The bundle path finds winget where the shell-tools path does: on PATH or,
+// for a session that predates the install, only under
+// %LOCALAPPDATA%\Microsoft\WinGet\Links (tuna-os/bluefin-cli#574).
+func TestAvailableWindowsManagersFindsWingetLinks(t *testing.T) {
+	localAppData := t.TempDir()
+	t.Setenv("PATH", t.TempDir())
+	t.Setenv("LOCALAPPDATA", localAppData)
 
-	windowsLookPath = func(file string) (string, error) {
-		switch file {
-		case "winget", "choco":
-			return "/mock/" + file, nil
-		default:
-			return "", os.ErrNotExist
-		}
+	if managers := AvailableWindowsManagers(); len(managers) != 0 {
+		t.Fatalf("AvailableWindowsManagers() = %v without winget, want none", managers)
 	}
 
-	managers := AvailableWindowsManagers()
-	if len(managers) != 1 {
-		t.Fatalf("expected 1 manager, got %d (%v)", len(managers), managers)
+	links := filepath.Join(localAppData, "Microsoft", "WinGet", "Links")
+	if err := os.MkdirAll(links, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(links, "winget.exe"), nil, 0o755); err != nil {
+		t.Fatal(err)
 	}
 
-	if managers[0] != "winget" {
-		t.Fatalf("unexpected manager order: %v", managers)
+	if managers := AvailableWindowsManagers(); !slices.Equal(managers, []string{"winget"}) {
+		t.Fatalf("AvailableWindowsManagers() = %v, want [winget]", managers)
 	}
 }
 
