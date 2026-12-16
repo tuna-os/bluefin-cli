@@ -32,7 +32,7 @@ type BundleSpec struct {
 var bundles = map[string]BundleSpec{
 	"ai": {
 		File:        "ai-tools.Brewfile",
-		Description: "AI tools: Goose, Codex, Gemini, Ramalama, etc.",
+		Description: "AI tools: Goose, Codex, Claude Code, OpenCode, etc.",
 	},
 	"cli": {
 		File:        "cli.Brewfile",
@@ -48,7 +48,7 @@ var bundles = map[string]BundleSpec{
 	},
 	"fonts": {
 		File:        "fonts.Brewfile",
-		Description: "Development fonts: Fira Code, JetBrains Mono, etc.",
+		Description: "Desktop fonts: Arial, Aptos, Fluent, OpenDyslexic, etc.",
 	},
 	"full-desktop": {
 		File:        "full-desktop.Brewfile",
@@ -253,6 +253,26 @@ func RunBbrew(brewfilePath string) error {
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	return cmd.Run()
+}
+
+// BundleHelp returns the curated bundles as help text lines, sorted by name.
+// The install command and its generated reference use this so a new bundle
+// cannot be missing from `bluefin-cli install --help`.
+func BundleHelp() string {
+	names := make([]string, 0, len(bundles))
+	for name := range bundles {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+
+	var b strings.Builder
+	for i, name := range names {
+		if i > 0 {
+			b.WriteString("\n")
+		}
+		fmt.Fprintf(&b, "- %s: %s", name, bundles[name].Description)
+	}
+	return b.String()
 }
 
 func ListBundles() {
