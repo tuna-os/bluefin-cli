@@ -13,6 +13,7 @@ import (
 	"charm.land/huh/v2"
 
 	"github.com/tuna-os/bluefin-cli/internal/env"
+	"github.com/tuna-os/bluefin-cli/internal/pkgmanager"
 )
 
 type windowsManager string
@@ -23,7 +24,6 @@ const (
 
 var (
 	windowsManagerPriority = []windowsManager{managerWinget}
-	windowsLookPath        = exec.LookPath
 	windowsRunCommand      = func(cmd *exec.Cmd) error {
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
@@ -114,7 +114,7 @@ func InstallWindowsPackages(pkgs []WindowsPackage) error {
 
 	var unmatched []string
 	for _, pkg := range pkgs {
-		if err := installWindowsManifestPackage(availableManagers, pkg); err != nil {
+		if err := installWindowsManifestPackage(pkg); err != nil {
 			if strings.TrimSpace(pkg.Name) != "" {
 				unmatched = append(unmatched, fmt.Sprintf("%s (%s)", pkg.Name, pkg.ID))
 			} else {
@@ -142,22 +142,20 @@ func InstallWindowsPackages(pkgs []WindowsPackage) error {
 	return nil
 }
 
-func installWindowsManifestPackage(availableManagers []string, pkg WindowsPackage) error {
+func installWindowsManifestPackage(pkg WindowsPackage) error {
 	candidates := sanitizeWindowsCandidates(append([]string{pkg.ID}, pkg.Aliases...))
 	if len(candidates) == 0 {
 		return fmt.Errorf("no viable package id for %s", pkg.Name)
 	}
 
-	for _, manager := range availableManagers {
-		for _, candidate := range candidatesForManager(manager, candidates) {
-			if tryInstallWithManager(manager, candidate) == nil {
-				label := pkg.Name
-				if strings.TrimSpace(label) == "" {
-					label = pkg.ID
-				}
-				fmt.Println(successStyle.Render(fmt.Sprintf("✓ %s (%s)", label, manager)))
-				return nil
+	for _, candidate := range wingetCandidateOrder(candidates) {
+		if pkgmanager.InstallWinget(candidate) == nil {
+			label := pkg.Name
+			if strings.TrimSpace(label) == "" {
+				label = pkg.ID
 			}
+			fmt.Println(successStyle.Render(fmt.Sprintf("✓ %s (winget)", label)))
+			return nil
 		}
 	}
 
@@ -175,28 +173,7 @@ func AvailableWindowsManagers() []string {
 }
 
 func isWindowsManagerAvailable(manager windowsManager) bool {
-	bin := string(manager)
-	if manager == managerWinget {
-		bin = "winget"
-	}
-
-	_, err := windowsLookPath(bin)
-	return err == nil
-}
-
-func tryInstallWithManager(manager, candidate string) error {
-	switch manager {
-	case string(managerWinget):
-		cmd := exec.Command("winget", "install", "--id", candidate, "--exact", "--source", "winget", "--accept-source-agreements", "--accept-package-agreements", "--silent")
-		if err := windowsRunCommand(cmd); err == nil {
-			return nil
-		}
-
-		fallback := exec.Command("winget", "install", "--name", candidate, "--source", "winget", "--accept-source-agreements", "--accept-package-agreements", "--silent")
-		return windowsRunCommand(fallback)
-	default:
-		return fmt.Errorf("unsupported manager: %s", manager)
-	}
+	return manager == managerWinget && pkgmanager.WingetPath() != ""
 }
 
 func ensureWindowsManagersBootstrap(getAvailable func() []string) ([]string, error) {
@@ -288,17 +265,12 @@ func sanitizeWindowsCandidates(candidates []string) []string {
 	return cleaned
 }
 
-func candidatesForManager(manager string, candidates []string) []string {
-	filtered := make([]string, 0, len(candidates))
-	filtered = append(filtered, candidates...)
-
-	if manager != string(managerWinget) {
-		return filtered
-	}
-
-	ids := make([]string, 0, len(filtered))
-	names := make([]string, 0, len(filtered))
-	for _, candidate := range filtered {
+// wingetCandidateOrder puts winget ids (dotted) ahead of bare names, so an
+// exact id is tried before a name match.
+func wingetCandidateOrder(candidates []string) []string {
+	ids := make([]string, 0, len(candidates))
+	names := make([]string, 0, len(candidates))
+	for _, candidate := range candidates {
 		if strings.Contains(candidate, ".") {
 			ids = append(ids, candidate)
 			continue
