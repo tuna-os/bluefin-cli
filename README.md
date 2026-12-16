@@ -439,6 +439,8 @@ grep    # ugrep (if installed)
   layers, and how to add a test.
 - [`docs/development.md`](docs/development.md): where each part of the code
   lives and where to start a change.
+- [Auto-QA self-tuning](docs/auto-qa-tuning.md): gate thresholds, how the
+  tuner proposes changes, and how to review and apply them.
 
 Maintainers can find package-channel credentials and release checks in
 [release details](docs/release-publishing.md). The

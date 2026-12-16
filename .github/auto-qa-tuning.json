@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "window_days": 30,
+  "min_sample_runs": 5,
+  "step": 0.05,
+  "gates": [
+    {
+      "name": "ci",
+      "workflow": "ci.yml",
+      "alert_threshold": 0.2,
+      "min_threshold": 0.05,
+      "max_threshold": 0.5
+    },
+    {
+      "name": "actions-security",
+      "workflow": "actions-security.yml",
+      "alert_threshold": 0.2,
+      "min_threshold": 0.05,
+      "max_threshold": 0.5
+    },
+    {
+      "name": "prose",
+      "workflow": "ste.yml",
+      "alert_threshold": 0.2,
+      "min_threshold": 0.05,
+      "max_threshold": 0.5
+    },
+    {
+      "name": "update-resources",
+      "workflow": "update-resources.yml",
+      "alert_threshold": 0.2,
+      "min_threshold": 0.05,
+      "max_threshold": 0.5
+    },
+    {
+      "name": "windows-scheduled-validation",
+      "workflow": "windows-scheduled-validation.yml",
+      "alert_threshold": 0.2,
+      "min_threshold": 0.05,
+      "max_threshold": 0.5
+    }
+  ]
+}
