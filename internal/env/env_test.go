@@ -130,3 +130,68 @@ func TestIsWSL(t *testing.T) {
 		}
 	})
 }
+
+func TestConfigFile(t *testing.T) {
+	tmpHome := t.TempDir()
+	originalGetHomeDir := getHomeDir
+	getHomeDir = func() (string, error) { return tmpHome, nil }
+	t.Cleanup(func() { getHomeDir = originalGetHomeDir })
+
+	prefix := filepath.Join(tmpHome, "homebrew")
+	t.Setenv("HOMEBREW_PREFIX", prefix)
+
+	homeFile := filepath.Join(tmpHome, ".config", "bluefin-cli", "countme.json")
+	brewFile := filepath.Join(prefix, "etc", "bluefin-cli", "countme.json")
+
+	resolve := func(t *testing.T) string {
+		t.Helper()
+		path, err := ConfigFile("countme.json")
+		if err != nil {
+			t.Fatalf("ConfigFile failed: %v", err)
+		}
+		return path
+	}
+
+	t.Run("new file resolves to home", func(t *testing.T) {
+		if got := resolve(t); got != homeFile {
+			t.Fatalf("ConfigFile(new) = %s, want %s", got, homeFile)
+		}
+	})
+
+	t.Run("existing brew file stays in brew", func(t *testing.T) {
+		if err := os.MkdirAll(filepath.Dir(brewFile), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(brewFile, []byte(`{"disabled":true}`), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if got := resolve(t); got != brewFile {
+			t.Fatalf("ConfigFile(existing brew) = %s, want %s", got, brewFile)
+		}
+	})
+
+	t.Run("creating the home dir does not move the brew file", func(t *testing.T) {
+		if err := os.MkdirAll(filepath.Dir(homeFile), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if got := resolve(t); got != brewFile {
+			t.Fatalf("ConfigFile after mkdir home = %s, want %s", got, brewFile)
+		}
+	})
+
+	t.Run("existing home file wins over brew", func(t *testing.T) {
+		if err := os.WriteFile(homeFile, []byte(`{"disabled":true}`), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if got := resolve(t); got != homeFile {
+			t.Fatalf("ConfigFile(existing home) = %s, want %s", got, homeFile)
+		}
+	})
+
+	t.Run("no homebrew prefix falls back to home", func(t *testing.T) {
+		t.Setenv("HOMEBREW_PREFIX", "")
+		if got := resolve(t); got != homeFile {
+			t.Fatalf("ConfigFile(no brew) = %s, want %s", got, homeFile)
+		}
+	})
+}

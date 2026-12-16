@@ -91,10 +91,5 @@ func (c *Config) LoadFrom(path string) error {
 }
 
 func getConfigPath() (string, error) {
-	dir, err := env.GetConfigDir()
-	if err != nil {
-		return "", err
-	}
-
-	return filepath.Join(dir, "sunset.json"), nil
+	return env.ConfigFile("sunset.json")
 }

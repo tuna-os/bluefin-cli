@@ -99,14 +99,7 @@ func SaveConfig(config *Config) error {
 }
 
 func getConfigPath() (string, error) {
-	dir, err := env.GetConfigDir()
-	if err != nil {
-		return "", err
-	}
-
-	shellConfig := filepath.Join(dir, "shell.json")
-
-	return shellConfig, nil
+	return env.ConfigFile("shell.json")
 }
 
 func boolToInt(b bool) int {
