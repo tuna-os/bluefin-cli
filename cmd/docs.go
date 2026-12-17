@@ -61,9 +61,9 @@ func normalizeMarkdownLinks(dir string) error {
 			return err
 		}
 
-		// Cobra uses " - " between command links and descriptions. The STE
-		// checker treats that hyphen as part of a noun cluster, so an em dash
-		// keeps the generated index readable without a false finding.
+		// Cobra uses " - " between command links and descriptions; an em dash
+		// reads better in the generated index. The committed docs/commands
+		// pages carry the em dash, so dropping this needs a regeneration.
 		normalized := bytes.ReplaceAll(data, []byte("\t - "), []byte("\t — "))
 		if bytes.Equal(data, normalized) {
 			continue
