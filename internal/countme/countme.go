@@ -77,12 +77,10 @@ func Count(cliVersion string) {
 		return
 	}
 
-	configDir, err := env.GetConfigDir()
+	statePath, err := env.ConfigFile(stateFile)
 	if err != nil {
 		return
 	}
-
-	statePath := filepath.Join(configDir, stateFile)
 
 	state, err := loadState(statePath)
 	if err != nil {
@@ -122,11 +120,10 @@ func Count(cliVersion string) {
 // Disable writes a state file marking countme as disabled. This is the
 // persistent opt-out used by "bluefin-cli countme --disable".
 func Disable() error {
-	configDir, err := env.EnsureConfigDir()
+	statePath, err := env.ConfigFile(stateFile)
 	if err != nil {
 		return err
 	}
-	statePath := filepath.Join(configDir, stateFile)
 	state, err := loadState(statePath)
 	if err != nil {
 		return err
@@ -137,11 +134,10 @@ func Disable() error {
 
 // Enable removes the persistent opt-out.
 func Enable() error {
-	configDir, err := env.EnsureConfigDir()
+	statePath, err := env.ConfigFile(stateFile)
 	if err != nil {
 		return err
 	}
-	statePath := filepath.Join(configDir, stateFile)
 	state, err := loadState(statePath)
 	if err != nil {
 		return err
@@ -277,6 +273,9 @@ func saveState(path string, s State) error {
 	if err != nil {
 		return err
 	}
+	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+		return err
+	}
 	// Write atomically via a temp file in the same directory.
 	tmp := path + ".tmp"
 	if err := os.WriteFile(tmp, data, 0600); err != nil {
@@ -291,12 +290,12 @@ func StatusString(cliVersion string) string {
 		return fmt.Sprintf("countme: disabled via %s environment variable", optOutEnvVar)
 	}
 
-	configDir, err := env.GetConfigDir()
+	statePath, err := env.ConfigFile(stateFile)
 	if err != nil {
 		return "countme: unable to determine config directory"
 	}
 
-	state, err := loadState(filepath.Join(configDir, stateFile))
+	state, err := loadState(statePath)
 	if err != nil {
 		return "countme: error reading state"
 	}

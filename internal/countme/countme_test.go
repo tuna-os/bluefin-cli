@@ -18,6 +18,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/tuna-os/bluefin-cli/internal/env"
 )
 
 // ── Time window arithmetic ───────────────────────────────────────────────────
@@ -698,6 +700,83 @@ func TestDisableEnable_RoundTrip(t *testing.T) {
 	}
 	if got.Disabled {
 		t.Errorf("after disable+enable the state is still disabled: %+v", got)
+	}
+}
+
+// TestDisable_OptOutSurvivesConfigDirCreation is a regression test for
+// tuna-os/bluefin-cli#584: with HOMEBREW_PREFIX set, the first config.Save()
+// creates ~/.config/bluefin-cli, which used to move the countme state to a
+// directory where the opt-out did not exist.
+func TestDisable_OptOutSurvivesConfigDirCreation(t *testing.T) {
+	home := t.TempDir()
+	setTestHome(t, home)
+	t.Setenv("HOMEBREW_PREFIX", t.TempDir())
+	t.Setenv(optOutEnvVar, "")
+
+	if err := Disable(); err != nil {
+		t.Fatalf("Disable() returned error: %v", err)
+	}
+
+	// A config.Save() (or a user creating the bundles directory) creates
+	// ~/.config/bluefin-cli. It must not change where countme.json is read.
+	homeConfig := filepath.Join(home, ".config", "bluefin-cli")
+	if err := os.MkdirAll(filepath.Join(homeConfig, "bundles"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	if status := StatusString("0.0.3"); !strings.Contains(status, "countme: disabled") {
+		t.Fatalf("opt-out was lost after creating %s: %s", homeConfig, status)
+	}
+
+	statePath, err := env.ConfigFile(stateFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if statePath != filepath.Join(homeConfig, stateFile) {
+		t.Fatalf("state path = %s, want it under the home config dir", statePath)
+	}
+	state, err := loadState(statePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !state.Disabled {
+		t.Fatalf("state at %s is not disabled: %+v", statePath, state)
+	}
+}
+
+// TestStateFileStaysInHomebrewWhenAlreadyThere covers the backward-compatible
+// half of the per-file rule: state that already exists under the Homebrew
+// prefix keeps being read and written there, even after the home config
+// directory appears.
+func TestStateFileStaysInHomebrewWhenAlreadyThere(t *testing.T) {
+	home := t.TempDir()
+	setTestHome(t, home)
+	prefix := t.TempDir()
+	t.Setenv("HOMEBREW_PREFIX", prefix)
+	t.Setenv(optOutEnvVar, "")
+
+	brewStatePath := filepath.Join(prefix, "etc", "bluefin-cli", stateFile)
+	if err := os.MkdirAll(filepath.Dir(brewStatePath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := saveState(brewStatePath, State{Epoch: 42, Window: 99, Disabled: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	homeConfig := filepath.Join(home, ".config", "bluefin-cli")
+	if err := os.MkdirAll(homeConfig, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	if status := StatusString("0.0.3"); !strings.Contains(status, "countme: disabled") {
+		t.Fatalf("opt-out was lost after creating %s: %s", homeConfig, status)
+	}
+	statePath, err := env.ConfigFile(stateFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if statePath != brewStatePath {
+		t.Fatalf("state moved after creating the home config dir: got %s, want %s", statePath, brewStatePath)
 	}
 }
 
