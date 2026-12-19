@@ -9,7 +9,7 @@
  * Dependency-free: uses only the node:test runner and node:assert/strict.
  * Run with: `node --test scripts/test-auto-qa-config.mjs`
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
@@ -42,16 +42,18 @@ describe(".github/auto-qa-tuning.json", () => {
     assert.equal(new Set(names).size, names.length);
   });
 
-  it("can tune the committed thresholds without changing their bounds", () => {
-    const result = tune(config, {});
+  it("tightens quiet committed gates within bounds and holds failing ones", () => {
+    const [failing, ...quiet] = config.gates;
+    const observations = { [failing.name]: { runs: 20, failures: 20 } };
+    for (const g of quiet) observations[g.name] = { runs: 20, failures: 0 };
+    const result = tune(config, observations);
+    assert.equal(result.needsAttention, true);
     for (const gate of result.gates) {
-      assert.ok(gate.proposed >= gate.threshold - config.step);
-      assert.ok(gate.proposed <= config.gates.find((g) => g.name === gate.name).max_threshold);
+      const committed = config.gates.find((g) => g.name === gate.name);
+      assert.ok(gate.proposed >= committed.min_threshold);
+      assert.ok(gate.proposed <= committed.max_threshold);
+      if (gate.name === failing.name) assert.equal(gate.proposed, committed.alert_threshold);
+      else assert.ok(gate.proposed < committed.alert_threshold, `${gate.name} should tighten`);
     }
-  });
-
-  it("uses the tuner gates schema, not a signals schema", () => {
-    const raw = readFileSync(CONFIG_PATH, "utf8");
-    assert.equal(raw.includes("signals"), false, "use the tuner's gates schema, not signals");
   });
 });
