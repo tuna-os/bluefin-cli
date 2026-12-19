@@ -752,7 +752,9 @@ jobs:
     - name: Install GoReleaser
       uses: goreleaser/goreleaser-action@v7.3.0
       with:
-        version: '~> v2'
+        # The same exact release as automated-release.yml, so this check
+        # reads the config with the version that builds the release.
+        version: v2.20.6
         install-only: true
 
     # Deprecation warnings (brews) are accepted; hard config errors fail.
