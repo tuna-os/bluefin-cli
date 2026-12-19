@@ -50,6 +50,28 @@ jobs:
       uses: actions/setup-go@v7.1.0
       with:
         go-version: '1.27'
+        cache: false
+
+    # Go module+build cache (#628): setup-go's own cache is
+    # saved per ref, so PR/merge-queue runs each kept a copy.
+    # Every job restores the one main-saved copy instead;
+    # only the designated saver job(s) save, only on main.
+    - name: Locate Go caches
+      id: go-env
+      shell: bash
+      run: |
+        echo "modcache=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+        echo "buildcache=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore Go caches
+      id: go-cache
+      uses: actions/cache/restore@v6.1.0
+      with:
+        path: |
+          ${{ steps.go-env.outputs.modcache }}
+          ${{ steps.go-env.outputs.buildcache }}
+        key: go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum') }}
+        restore-keys: go-${{ runner.os }}-${{ runner.arch }}-
         
     - name: Download dependencies
       run: go mod download
@@ -77,6 +99,17 @@ jobs:
         token: ${{ secrets.CODECOV_TOKEN }}
         fail_ci_if_error: ${{ secrets.CODECOV_TOKEN != '' }}
 
+    # Save the shared Go cache: main only, one saver per
+    # platform (#628).
+    - name: Save Go caches
+      if: github.ref == 'refs/heads/main' && steps.go-cache.outputs.cache-hit != 'true' && matrix.variant == 'standard'
+      uses: actions/cache/save@v6.1.0
+      with:
+        path: |
+          ${{ steps.go-env.outputs.modcache }}
+          ${{ steps.go-env.outputs.buildcache }}
+        key: go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum') }}
+
   tui-smoke:
     name: TUI Smoke (tmux)
     runs-on: ubuntu-26.04
@@ -91,6 +124,28 @@ jobs:
       uses: actions/setup-go@v7.1.0
       with:
         go-version: '1.27'
+        cache: false
+
+    # Go module+build cache (#628): setup-go's own cache is
+    # saved per ref, so PR/merge-queue runs each kept a copy.
+    # Every job restores the one main-saved copy instead;
+    # only the designated saver job(s) save, only on main.
+    - name: Locate Go caches
+      id: go-env
+      shell: bash
+      run: |
+        echo "modcache=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+        echo "buildcache=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore Go caches
+      id: go-cache
+      uses: actions/cache/restore@v6.1.0
+      with:
+        path: |
+          ${{ steps.go-env.outputs.modcache }}
+          ${{ steps.go-env.outputs.buildcache }}
+        key: go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum') }}
+        restore-keys: go-${{ runner.os }}-${{ runner.arch }}-
 
     - name: Install tmux
       run: sudo apt-get update && sudo apt-get install -y tmux
@@ -155,6 +210,28 @@ jobs:
       uses: actions/setup-go@v7.1.0
       with:
         go-version: '1.27'
+        cache: false
+
+    # Go module+build cache (#628): setup-go's own cache is
+    # saved per ref, so PR/merge-queue runs each kept a copy.
+    # Every job restores the one main-saved copy instead;
+    # only the designated saver job(s) save, only on main.
+    - name: Locate Go caches
+      id: go-env
+      shell: bash
+      run: |
+        echo "modcache=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+        echo "buildcache=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore Go caches
+      id: go-cache
+      uses: actions/cache/restore@v6.1.0
+      with:
+        path: |
+          ${{ steps.go-env.outputs.modcache }}
+          ${{ steps.go-env.outputs.buildcache }}
+        key: go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum') }}
+        restore-keys: go-${{ runner.os }}-${{ runner.arch }}-
 
     - name: Build ${{ matrix.variant }} binary
       run: go build ${{ matrix.tags && format('-tags {0}', matrix.tags) || '' }} -o bluefin-cli .
@@ -204,6 +281,28 @@ jobs:
       uses: actions/setup-go@v7.1.0
       with:
         go-version: '1.27'
+        cache: false
+
+    # Go module+build cache (#628): setup-go's own cache is
+    # saved per ref, so PR/merge-queue runs each kept a copy.
+    # Every job restores the one main-saved copy instead;
+    # only the designated saver job(s) save, only on main.
+    - name: Locate Go caches
+      id: go-env
+      shell: bash
+      run: |
+        echo "modcache=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+        echo "buildcache=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore Go caches
+      id: go-cache
+      uses: actions/cache/restore@v6.1.0
+      with:
+        path: |
+          ${{ steps.go-env.outputs.modcache }}
+          ${{ steps.go-env.outputs.buildcache }}
+        key: go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum') }}
+        restore-keys: go-${{ runner.os }}-${{ runner.arch }}-
 
     - name: Build every release target, both variants
       run: |
@@ -230,12 +329,45 @@ jobs:
       uses: actions/setup-go@v7.1.0
       with:
         go-version: '1.27'
+        cache: false
+
+    # Go module+build cache (#628): setup-go's own cache is
+    # saved per ref, so PR/merge-queue runs each kept a copy.
+    # Every job restores the one main-saved copy instead;
+    # only the designated saver job(s) save, only on main.
+    - name: Locate Go caches
+      id: go-env
+      shell: bash
+      run: |
+        echo "modcache=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+        echo "buildcache=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore Go caches
+      id: go-cache
+      uses: actions/cache/restore@v6.1.0
+      with:
+        path: |
+          ${{ steps.go-env.outputs.modcache }}
+          ${{ steps.go-env.outputs.buildcache }}
+        key: go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum') }}
+        restore-keys: go-${{ runner.os }}-${{ runner.arch }}-
 
     - name: Build binary for integration tests
       run: go build -tags extra -o bluefin-cli.exe .
 
     - name: Run unit tests
       run: go test -tags extra ./...
+
+    # Save the shared Go cache: main only, one saver per
+    # platform (#628).
+    - name: Save Go caches
+      if: github.ref == 'refs/heads/main' && steps.go-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6.1.0
+      with:
+        path: |
+          ${{ steps.go-env.outputs.modcache }}
+          ${{ steps.go-env.outputs.buildcache }}
+        key: go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum') }}
 
   test-macos:
     name: Run Tests (macos)
@@ -251,12 +383,45 @@ jobs:
       uses: actions/setup-go@v7.1.0
       with:
         go-version: '1.27'
+        cache: false
+
+    # Go module+build cache (#628): setup-go's own cache is
+    # saved per ref, so PR/merge-queue runs each kept a copy.
+    # Every job restores the one main-saved copy instead;
+    # only the designated saver job(s) save, only on main.
+    - name: Locate Go caches
+      id: go-env
+      shell: bash
+      run: |
+        echo "modcache=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+        echo "buildcache=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore Go caches
+      id: go-cache
+      uses: actions/cache/restore@v6.1.0
+      with:
+        path: |
+          ${{ steps.go-env.outputs.modcache }}
+          ${{ steps.go-env.outputs.buildcache }}
+        key: go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum') }}
+        restore-keys: go-${{ runner.os }}-${{ runner.arch }}-
 
     - name: Build binary for integration tests
       run: go build -tags extra -o bluefin-cli .
 
     - name: Run unit tests
       run: go test -tags extra ./...
+
+    # Save the shared Go cache: main only, one saver per
+    # platform (#628).
+    - name: Save Go caches
+      if: github.ref == 'refs/heads/main' && steps.go-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6.1.0
+      with:
+        path: |
+          ${{ steps.go-env.outputs.modcache }}
+          ${{ steps.go-env.outputs.buildcache }}
+        key: go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum') }}
 
   shell-syntax:
     name: Generated init scripts parse
@@ -277,6 +442,28 @@ jobs:
       uses: actions/setup-go@v7.1.0
       with:
         go-version: '1.27'
+        cache: false
+
+    # Go module+build cache (#628): setup-go's own cache is
+    # saved per ref, so PR/merge-queue runs each kept a copy.
+    # Every job restores the one main-saved copy instead;
+    # only the designated saver job(s) save, only on main.
+    - name: Locate Go caches
+      id: go-env
+      shell: bash
+      run: |
+        echo "modcache=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+        echo "buildcache=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore Go caches
+      id: go-cache
+      uses: actions/cache/restore@v6.1.0
+      with:
+        path: |
+          ${{ steps.go-env.outputs.modcache }}
+          ${{ steps.go-env.outputs.buildcache }}
+        key: go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum') }}
+        restore-keys: go-${{ runner.os }}-${{ runner.arch }}-
 
     - name: Install shells
       run: |
@@ -382,6 +569,28 @@ jobs:
       uses: actions/setup-go@v7.1.0
       with:
         go-version: '1.27'
+        cache: false
+
+    # Go module+build cache (#628): setup-go's own cache is
+    # saved per ref, so PR/merge-queue runs each kept a copy.
+    # Every job restores the one main-saved copy instead;
+    # only the designated saver job(s) save, only on main.
+    - name: Locate Go caches
+      id: go-env
+      shell: bash
+      run: |
+        echo "modcache=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+        echo "buildcache=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore Go caches
+      id: go-cache
+      uses: actions/cache/restore@v6.1.0
+      with:
+        path: |
+          ${{ steps.go-env.outputs.modcache }}
+          ${{ steps.go-env.outputs.buildcache }}
+        key: go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum') }}
+        restore-keys: go-${{ runner.os }}-${{ runner.arch }}-
 
     - name: Install shells and the tools the experience wires up
       run: |
@@ -432,6 +641,28 @@ jobs:
       uses: actions/setup-go@v7.1.0
       with:
         go-version: '1.27'
+        cache: false
+
+    # Go module+build cache (#628): setup-go's own cache is
+    # saved per ref, so PR/merge-queue runs each kept a copy.
+    # Every job restores the one main-saved copy instead;
+    # only the designated saver job(s) save, only on main.
+    - name: Locate Go caches
+      id: go-env
+      shell: bash
+      run: |
+        echo "modcache=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+        echo "buildcache=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore Go caches
+      id: go-cache
+      uses: actions/cache/restore@v6.1.0
+      with:
+        path: |
+          ${{ steps.go-env.outputs.modcache }}
+          ${{ steps.go-env.outputs.buildcache }}
+        key: go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum') }}
+        restore-keys: go-${{ runner.os }}-${{ runner.arch }}-
 
     - name: Install the tools the experience wires up
       shell: pwsh
@@ -474,6 +705,28 @@ jobs:
       uses: actions/setup-go@v7.1.0
       with:
         go-version: '1.27'
+        cache: false
+
+    # Go module+build cache (#628): setup-go's own cache is
+    # saved per ref, so PR/merge-queue runs each kept a copy.
+    # Every job restores the one main-saved copy instead;
+    # only the designated saver job(s) save, only on main.
+    - name: Locate Go caches
+      id: go-env
+      shell: bash
+      run: |
+        echo "modcache=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+        echo "buildcache=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore Go caches
+      id: go-cache
+      uses: actions/cache/restore@v6.1.0
+      with:
+        path: |
+          ${{ steps.go-env.outputs.modcache }}
+          ${{ steps.go-env.outputs.buildcache }}
+        key: go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum') }}
+        restore-keys: go-${{ runner.os }}-${{ runner.arch }}-
 
     - name: Regenerate and diff
       run: |
@@ -530,6 +783,28 @@ jobs:
       uses: actions/setup-go@v7.1.0
       with:
         go-version: '1.27'
+        cache: false
+
+    # Go module+build cache (#628): setup-go's own cache is
+    # saved per ref, so PR/merge-queue runs each kept a copy.
+    # Every job restores the one main-saved copy instead;
+    # only the designated saver job(s) save, only on main.
+    - name: Locate Go caches
+      id: go-env
+      shell: bash
+      run: |
+        echo "modcache=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+        echo "buildcache=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore Go caches
+      id: go-cache
+      uses: actions/cache/restore@v6.1.0
+      with:
+        path: |
+          ${{ steps.go-env.outputs.modcache }}
+          ${{ steps.go-env.outputs.buildcache }}
+        key: go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum') }}
+        restore-keys: go-${{ runner.os }}-${{ runner.arch }}-
 
     # -diff reports what tidying would change and exits non-zero, without
     # writing to the working tree.
@@ -550,6 +825,28 @@ jobs:
       uses: actions/setup-go@v7.1.0
       with:
         go-version: '1.27'
+        cache: false
+
+    # Go module+build cache (#628): setup-go's own cache is
+    # saved per ref, so PR/merge-queue runs each kept a copy.
+    # Every job restores the one main-saved copy instead;
+    # only the designated saver job(s) save, only on main.
+    - name: Locate Go caches
+      id: go-env
+      shell: bash
+      run: |
+        echo "modcache=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+        echo "buildcache=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore Go caches
+      id: go-cache
+      uses: actions/cache/restore@v6.1.0
+      with:
+        path: |
+          ${{ steps.go-env.outputs.modcache }}
+          ${{ steps.go-env.outputs.buildcache }}
+        key: go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum') }}
+        restore-keys: go-${{ runner.os }}-${{ runner.arch }}-
 
     - name: Check formatting
       run: |
@@ -572,6 +869,28 @@ jobs:
       uses: actions/setup-go@v7.1.0
       with:
         go-version: '1.27'
+        cache: false
+
+    # Go module+build cache (#628): setup-go's own cache is
+    # saved per ref, so PR/merge-queue runs each kept a copy.
+    # Every job restores the one main-saved copy instead;
+    # only the designated saver job(s) save, only on main.
+    - name: Locate Go caches
+      id: go-env
+      shell: bash
+      run: |
+        echo "modcache=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+        echo "buildcache=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore Go caches
+      id: go-cache
+      uses: actions/cache/restore@v6.1.0
+      with:
+        path: |
+          ${{ steps.go-env.outputs.modcache }}
+          ${{ steps.go-env.outputs.buildcache }}
+        key: go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum') }}
+        restore-keys: go-${{ runner.os }}-${{ runner.arch }}-
         
     - name: golangci-lint
       uses: golangci/golangci-lint-action@v9.3.0
