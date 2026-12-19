@@ -69,7 +69,6 @@ a gate points at a workflow that does not exist.
 |---|---|
 | `ci` | `ci.yml` |
 | `actions-security` | `actions-security.yml` |
-| `prose` | `ste.yml` |
 | `update-resources` | `update-resources.yml` |
 | `windows-scheduled-validation` | `windows-scheduled-validation.yml` |
 

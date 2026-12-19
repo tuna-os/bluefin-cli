@@ -19,13 +19,6 @@
       "max_threshold": 0.5
     },
     {
-      "name": "prose",
-      "workflow": "ste.yml",
-      "alert_threshold": 0.2,
-      "min_threshold": 0.05,
-      "max_threshold": 0.5
-    },
-    {
       "name": "update-resources",
       "workflow": "update-resources.yml",
       "alert_threshold": 0.2,
