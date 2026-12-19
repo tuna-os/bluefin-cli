@@ -146,13 +146,8 @@ jobs:
       with:
         persist-credentials: false
 
-    # Pin Node: the tuner is dependency-free but needs `node --test` and ES
-    # modules, and the runner image's bundled Node is not guaranteed.
-    - name: Set up Node
-      uses: actions/setup-node@v6.5.0
-      with:
-        node-version: '24'
-
+    # Uses the runner image's Node (ubuntu-26.04 ships a current LTS with
+    # `node --test`); the tuner is dependency-free.
     - name: Run tuner and configuration contract tests
       run: node --test scripts/test-auto-qa-tuner.mjs scripts/test-auto-qa-config.mjs
 
