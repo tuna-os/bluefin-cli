@@ -261,10 +261,6 @@ gen-docs: build
 update-resources:
     @python3 scripts/update-resources.py
 
-# Reproducibly build PSFileIcons.dll from tools/psfileicons/ and verify byte-identical output.
-build-psfileicons:
-    @./scripts/build-psfileicons.sh --output tmp/psfileicons/PSFileIcons.dll
-
 # Assert the shell experience in every installed shell (aliases, prompt, PATH).
 shell-experience: build
     @./scripts/shell-experience.sh ./bluefin-cli

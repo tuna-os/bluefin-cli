@@ -21,7 +21,6 @@ import (
 const (
 	psFileIconsDir          = "resources/psfileicons"
 	psFileIconsManifest     = "PROVENANCE.json"
-	psFileIconsSourceDir    = "../../tools/psfileicons"
 	psFileIconsDigestPrefix = "sha256:"
 )
 
@@ -29,8 +28,6 @@ type psFileIconsProvenance struct {
 	Resources map[string]struct {
 		SourceRepo   string `json:"source_repo"`
 		SourceCommit string `json:"source_commit"`
-		SourcePath   string `json:"source_path"`
-		Derivation   string `json:"derivation,omitempty"`
 		SHA256       string `json:"sha256"`
 	} `json:"resources"`
 }
@@ -73,12 +70,6 @@ func TestPSFileIconsMatchesProvenance(t *testing.T) {
 		if entry.SourceRepo == "" {
 			t.Errorf("%s: source_repo is empty", name)
 		}
-		if entry.SourceCommit == "" {
-			t.Errorf("%s: source_commit is empty", name)
-		}
-		if entry.SourcePath == "" {
-			t.Errorf("%s: source_path is empty", name)
-		}
 		if !strings.HasPrefix(entry.SHA256, psFileIconsDigestPrefix) || len(entry.SHA256) != len(psFileIconsDigestPrefix)+64 {
 			t.Errorf("%s: sha256 %q is not a sha256: digest", name, entry.SHA256)
 		}
@@ -107,20 +98,6 @@ func TestPSFileIconsMatchesProvenance(t *testing.T) {
 	for name := range manifest.Resources {
 		if !present[name] {
 			t.Errorf("%s lists %s, which is not in %s", psFileIconsManifest, name, psFileIconsDir)
-		}
-	}
-}
-
-func TestPSFileIconsSourcePresent(t *testing.T) {
-	for _, name := range []string{"PSFileIcons.csproj", "IconMap.cs", "LICENSE"} {
-		path := filepath.Join(psFileIconsSourceDir, name)
-		info, err := os.Stat(path)
-		if err != nil {
-			t.Errorf("expected PSFileIcons source file %s: %v", path, err)
-			continue
-		}
-		if info.IsDir() || info.Size() == 0 {
-			t.Errorf("expected non-empty PSFileIcons source file %s", path)
 		}
 	}
 }

@@ -3,38 +3,31 @@
     "Provenance for the PSFileIcons module that internal/shell embeds into every binary.",
     "shell enable on Windows writes these files to the user's PowerShell module",
     "directory, and shell.ps1 imports the module at every PowerShell start.",
-    "PSFileIcons.dll is compiled from tools/psfileicons/ (vendored from",
-    "hanthor/PSFileIcons at commit 11af6b79fc614118af17c0464026397b216a2625).",
-    "Each entry names the upstream repository, commit, source path, and a sha256 of",
-    "the bytes committed here, so a changed file fails",
-    "internal/shell/psfileicons_provenance_test.go.",
-    "The committed DLL is kept byte-identical to the original da46508 artifact until",
-    "a verified reproducible rebuild from tools/psfileicons/ matches or replaces it."
+    "PSFileIcons.dll is compiled code whose source is not in this repository.",
+    "Each entry names the upstream repository and a sha256 of the bytes committed",
+    "here, so a changed file fails internal/shell/psfileicons_provenance_test.go.",
+    "source_commit is empty until a maintainer records the upstream commit that",
+    "produced the bytes, or rebuilds them from a tagged commit."
   ],
   "resources": {
     "PSFileIcons.dll": {
       "source_repo": "hanthor/PSFileIcons",
-      "source_commit": "11af6b79fc614118af17c0464026397b216a2625",
-      "source_path": "src/PSFileIcons.csproj",
-      "derivation": "dotnet build tools/psfileicons/PSFileIcons.csproj -c Release (originally built from hanthor/PSFileIcons@11af6b79fc614118af17c0464026397b216a2625)",
+      "source_commit": "",
       "sha256": "sha256:312aa681bb9e748d15a239e0aafaebe4049b0e211773106334c8239f3106b90a"
     },
     "PSFileIcons.format.ps1xml": {
       "source_repo": "hanthor/PSFileIcons",
-      "source_commit": "11af6b79fc614118af17c0464026397b216a2625",
-      "source_path": "src/PSFileIcons.format.ps1xml",
+      "source_commit": "",
       "sha256": "sha256:109887d3ad1590d1be07244c143f3343f40931ad128fdde3810825e66f3401fb"
     },
     "PSFileIcons.psd1": {
       "source_repo": "hanthor/PSFileIcons",
-      "source_commit": "11af6b79fc614118af17c0464026397b216a2625",
-      "source_path": "src/PSFileIcons.psd1",
+      "source_commit": "",
       "sha256": "sha256:50deb4b9b0ce3dcc68e85e492359bdebd2977f1cd32f24ac15e5a18e1c0a33d3"
     },
     "PSFileIcons.psm1": {
       "source_repo": "hanthor/PSFileIcons",
-      "source_commit": "11af6b79fc614118af17c0464026397b216a2625",
-      "source_path": "src/PSFileIcons.psm1",
+      "source_commit": "",
       "sha256": "sha256:4a982a278e31f33028f09833b50bc5586609d240d9297ab3f7d2fd0349af73ee"
     }
   }

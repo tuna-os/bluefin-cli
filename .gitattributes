@@ -18,4 +18,3 @@
 internal/install/resources/** -text
 internal/shell/resources/**   -text
 internal/install/*.json       -text
-tools/psfileicons/**          -text
