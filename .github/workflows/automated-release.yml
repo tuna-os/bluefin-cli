@@ -45,7 +45,7 @@ jobs:
       # goreleaser-action checks the signature on the GoReleaser checksums
       # file only when cosign is on PATH. Without cosign it skips the check.
       - name: Install cosign
-        uses: sigstore/cosign-installer@v4.1.4
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
       # One exact GoReleaser release, not the action's default range
       # ("~> v2"). This job holds the release token and the tap deploy key,
