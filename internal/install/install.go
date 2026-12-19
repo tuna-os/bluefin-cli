@@ -32,36 +32,36 @@ type BundleSpec struct {
 var bundles = map[string]BundleSpec{
 	"ai": {
 		File:        "ai-tools.Brewfile",
-		Description: "AI tools: Goose, Codex, Gemini, Ramalama, etc.",
+		Description: "Installs Goose, Codex, Claude Code, and OpenCode.",
 	},
 	"cli": {
 		File:        "cli.Brewfile",
-		Description: "CLI essentials: GitHub CLI, chezmoi, etc.",
+		Description: "Installs GitHub CLI and chezmoi.",
 	},
 	"cncf": {
 		File:        "cncf.Brewfile",
-		Description: "Cloud Native Computing Foundation tools.",
+		Description: "Installs tools from the Cloud Native Computing Foundation.",
 	},
 	"experimental-ide": {
 		File:        "experimental-ide.Brewfile",
-		Description: "Experimental IDE tools.",
+		Description: "Installs experimental code editors.",
 	},
 	"fonts": {
 		File:        "fonts.Brewfile",
-		Description: "Development fonts: Fira Code, JetBrains Mono, etc.",
+		Description: "Installs Arial, Aptos, Fluent, and OpenDyslexic fonts.",
 	},
 	"full-desktop": {
 		File:        "full-desktop.Brewfile",
-		Description: "Full GNOME Desktop apps.",
+		Description: "Installs the applications of the GNOME desktop.",
 		Path:        "bluefin/usr/share/ublue-os/homebrew",
 	},
 	"ide": {
 		File:        "ide.Brewfile",
-		Description: "IDE tools: VS Code, JetBrains Toolbox, etc.",
+		Description: "Installs VS Code and JetBrains Toolbox.",
 	},
 	"k8s": {
 		File:        "k8s-tools.Brewfile",
-		Description: "Kubernetes tools: kubectl, k9s, kubectx, etc.",
+		Description: "Installs kubectl, k9s, and kubectx.",
 	},
 }
 
@@ -253,6 +253,26 @@ func RunBbrew(brewfilePath string) error {
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	return cmd.Run()
+}
+
+// BundleHelp returns the curated bundles as help text lines, sorted by name.
+// The install command and its generated reference use this so a new bundle
+// cannot be missing from `bluefin-cli install --help`.
+func BundleHelp() string {
+	names := make([]string, 0, len(bundles))
+	for name := range bundles {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+
+	var b strings.Builder
+	for i, name := range names {
+		if i > 0 {
+			b.WriteString("\n")
+		}
+		fmt.Fprintf(&b, "- %s: %s", name, bundles[name].Description)
+	}
+	return b.String()
 }
 
 func ListBundles() {
