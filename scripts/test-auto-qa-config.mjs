@@ -50,7 +50,7 @@ describe(".github/auto-qa-tuning.json", () => {
     }
   });
 
-  it("is the only Auto-QA configuration file", () => {
+  it("uses the tuner gates schema, not a signals schema", () => {
     const raw = readFileSync(CONFIG_PATH, "utf8");
     assert.equal(raw.includes("signals"), false, "use the tuner's gates schema, not signals");
   });
