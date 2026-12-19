@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 
+	"github.com/tuna-os/bluefin-cli/internal/env"
 	"github.com/tuna-os/bluefin-cli/internal/pkgmanager"
 )
 
@@ -22,11 +23,19 @@ func EnsureColdbrew() bool {
 		return false
 	}
 	fmt.Println(infoStyle.Render("⬇️  Setting up coldbrew (rootless package manager)..."))
-	cmd := exec.Command("sudo", "apk", "add", "coldbrew")
+	args := []string{"apk", "add", "coldbrew"}
+	if env.TerminalOwned() {
+		args = append([]string{"-n"}, args...)
+	}
+	cmd := exec.Command("sudo", args...)
 	cmd.Stdin = nil
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 	if err := cmd.Run(); err != nil {
-		fmt.Println(errorStyle.Render("Could not set up coldbrew: " + err.Error()))
+		if env.TerminalOwned() {
+			fmt.Println(errorStyle.Render("Could not set up coldbrew without a password prompt; run 'sudo apk add coldbrew' once in a terminal: " + err.Error()))
+		} else {
+			fmt.Println(errorStyle.Render("Could not set up coldbrew: " + err.Error()))
+		}
 		return false
 	}
 	if _, err := exec.LookPath("coldbrew"); err != nil {
@@ -40,8 +49,9 @@ func EnsureColdbrew() bool {
 // systems, defaulting to coldbrew (rootless, sandboxed via bubblewrap — the
 // path postmarketOS's Duranium variant is standardizing on), bootstrapping
 // it on first use when possible. Falls back to apk directly (needs root;
-// passwordless sudo is assumed since interactive password prompts have no
-// TTY to answer them from here) only if coldbrew can't be set up.
+// when the TUI owns the terminal, sudo -n is used so an interactive password
+// prompt cannot compete with Bubble Tea on /dev/tty) only if coldbrew can't
+// be set up.
 func alpinePackageManager() pkgmanager.AlpineManager {
 	if EnsureColdbrew() {
 		return pkgmanager.Coldbrew

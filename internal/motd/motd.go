@@ -183,11 +183,10 @@ func pickTip(config Config) string {
 
 // SetTheme sets the MOTD theme
 func SetTheme(theme string) error {
-	configDir, err := env.EnsureConfigDir()
+	configPath, err := env.ConfigFile("motd.json")
 	if err != nil {
 		return err
 	}
-	configPath := filepath.Join(configDir, "motd.json")
 
 	config, err := loadConfig()
 	if err != nil {
@@ -199,6 +198,10 @@ func SetTheme(theme string) error {
 	// Convert to JSON
 	data, err := json.MarshalIndent(config, "", "  ")
 	if err != nil {
+		return err
+	}
+
+	if err := os.MkdirAll(filepath.Dir(configPath), 0755); err != nil {
 		return err
 	}
 
@@ -222,11 +225,10 @@ func DefaultConfig() Config {
 }
 
 func loadConfig() (Config, error) {
-	configDir, err := env.GetConfigDir()
+	configPath, err := env.ConfigFile("motd.json")
 	if err != nil {
 		return DefaultConfig(), err
 	}
-	configPath := filepath.Join(configDir, "motd.json")
 
 	var config Config
 

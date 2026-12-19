@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+
+	"github.com/tuna-os/bluefin-cli/internal/env"
 )
 
 // AlpineManager identifies a supported package manager on Alpine-family hosts.
@@ -35,7 +37,14 @@ func InstallAlpine(manager AlpineManager, pkg string) error {
 		// A wrapped package is visible on PATH without `coldbrew run`.
 		return run("coldbrew", "wrap", pkg)
 	case APK:
-		if err := run("sudo", "apk", "add", pkg); err != nil {
+		args := []string{"apk", "add", pkg}
+		if env.TerminalOwned() {
+			args = append([]string{"-n"}, args...)
+		}
+		if err := run("sudo", args...); err != nil {
+			if env.TerminalOwned() {
+				return fmt.Errorf("%w (non-interactive sudo failed; run 'sudo apk add coldbrew' once in a terminal)", err)
+			}
 			return fmt.Errorf("%w (needs passwordless sudo for apk; run manually with a password if this fails)", err)
 		}
 		return nil

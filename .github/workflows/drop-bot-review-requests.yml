@@ -6,8 +6,8 @@ name: Drop bot review requests
 # asks a human to review it, and the human gets pinged even though the PR is
 # going to merge itself on green CI via platformAutomerge.
 #
-# This drops the auto-requested reviewers from bot-authored PRs only. Human PRs
-# are untouched, and nothing about branch protection changes -- if a repo
+# This drops the auto-requested reviewers from dependency-bot PRs only. Human
+# PRs are untouched, and nothing about branch protection changes -- if a repo
 # genuinely requires a code-owner approval, the PR still waits for one; it just
 # stops sitting in a person's review queue.
 #
@@ -32,8 +32,12 @@ concurrency:
 
 jobs:
   drop:
+    # Dependency bots only, by login. A pull request from any other bot account
+    # keeps the review request that CODEOWNERS made: that list names the paths a
+    # person reviews, and this job must not remove the request.
     if: >-
-      github.event.pull_request.user.type == 'Bot' &&
+      (github.event.pull_request.user.login == 'renovate[bot]' ||
+      github.event.pull_request.user.login == 'dependabot[bot]') &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:

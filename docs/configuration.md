@@ -13,12 +13,20 @@ plain YAML if you want to inspect or script against it.
 
 ### Location
 
-`bluefin-cli` resolves the config directory in this order ([`internal/env.GetConfigDir`](../internal/env/env.go)):
+Every file is resolved on its own, in this order
+([`internal/env.ConfigFile`](../internal/env/env.go)):
 
-1. `~/.config/bluefin-cli` if that directory already exists.
-2. `$HOMEBREW_PREFIX/etc/bluefin-cli` if the `HOMEBREW_PREFIX` environment
-   variable is set.
-3. `~/.config/bluefin-cli` otherwise (created on first write).
+1. `~/.config/bluefin-cli/<file>` if that file already exists.
+2. `$HOMEBREW_PREFIX/etc/bluefin-cli/<file>` if the `HOMEBREW_PREFIX`
+   environment variable is set and that file exists there.
+3. `~/.config/bluefin-cli/<file>` otherwise (created on first write).
+
+The rule applies to each file, not to the directory. It covers `config.yaml`
+and the state files `countme.json`, `shell.json`, `motd.json`, and
+`sunset.json`.
+
+If a file exists under `$HOMEBREW_PREFIX/etc/bluefin-cli`, the CLI keeps that
+file in use. A new `~/.config/bluefin-cli` directory does not change this.
 
 For steps on each platform, see the setup guides for [Linux](setup-linux.md), [macOS](setup-macos.md),
 and [Windows](setup-windows.md).
@@ -74,7 +82,7 @@ These are read directly in Go code and are not part of the Viper config:
 
 | Variable | Effect |
 |---|---|
-| `HOMEBREW_PREFIX` | When set, `bluefin-cli` adds `$HOMEBREW_PREFIX/etc/bluefin-cli` as a config search path and prefers it as the config directory if `~/.config/bluefin-cli` does not exist. Also consulted when locating `brew` itself. |
+| `HOMEBREW_PREFIX` | When set, `bluefin-cli` uses `$HOMEBREW_PREFIX/etc/bluefin-cli` for a config or state file that exists only there. Also consulted when locating `brew` itself. |
 | `BLUEFIN_DISABLE_COUNTME` | Set to any non-empty value to opt out of the anonymous countme usage ping ([`internal/countme/countme.go`](../internal/countme/countme.go)). |
 | `WSL_DISTRO_NAME`, `WSL_INTEROP` | Used (alongside `/proc` markers) to detect WSL; affects Windows-specific install paths. |
 | `LOCALAPPDATA` | Used on Windows to locate per-user app data for terminal/font registration. |
