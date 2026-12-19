@@ -32,36 +32,36 @@ type BundleSpec struct {
 var bundles = map[string]BundleSpec{
 	"ai": {
 		File:        "ai-tools.Brewfile",
-		Description: "AI tools: Goose, Codex, Claude Code, OpenCode, etc.",
+		Description: "Installs Goose, Codex, Claude Code, and OpenCode.",
 	},
 	"cli": {
 		File:        "cli.Brewfile",
-		Description: "CLI essentials: GitHub CLI, chezmoi, etc.",
+		Description: "Installs GitHub CLI and chezmoi.",
 	},
 	"cncf": {
 		File:        "cncf.Brewfile",
-		Description: "Cloud Native Computing Foundation tools.",
+		Description: "Installs tools from the Cloud Native Computing Foundation.",
 	},
 	"experimental-ide": {
 		File:        "experimental-ide.Brewfile",
-		Description: "Experimental IDE tools.",
+		Description: "Installs experimental code editors.",
 	},
 	"fonts": {
 		File:        "fonts.Brewfile",
-		Description: "Desktop fonts: Arial, Aptos, Fluent, OpenDyslexic, etc.",
+		Description: "Installs Arial, Aptos, Fluent, and OpenDyslexic fonts.",
 	},
 	"full-desktop": {
 		File:        "full-desktop.Brewfile",
-		Description: "Full GNOME Desktop apps.",
+		Description: "Installs the applications of the GNOME desktop.",
 		Path:        "bluefin/usr/share/ublue-os/homebrew",
 	},
 	"ide": {
 		File:        "ide.Brewfile",
-		Description: "IDE tools: VS Code, JetBrains Toolbox, etc.",
+		Description: "Installs VS Code and JetBrains Toolbox.",
 	},
 	"k8s": {
 		File:        "k8s-tools.Brewfile",
-		Description: "Kubernetes tools: kubectl, k9s, kubectx, etc.",
+		Description: "Installs kubectl, k9s, and kubectx.",
 	},
 }
 
