@@ -48,6 +48,10 @@ tmp/
 # Vendored module archive written by scripts/vendor-archive.sh
 .release/
 
+# Local .NET build outputs for tools/psfileicons
+tools/psfileicons/bin/
+tools/psfileicons/obj/
+
 # Python bytecode: written by a local run of scripts/*.py, never source
 __pycache__/
 *.py[cod]
