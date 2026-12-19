@@ -21,12 +21,12 @@ Every file is resolved on its own, in this order
    environment variable is set and that file exists there.
 3. `~/.config/bluefin-cli/<file>` otherwise (created on first write).
 
-The rule is per file, not per directory. Creating `~/.config/bluefin-cli`
-(with `config.Save()`, or by hand for `bundles/`) does not move a file that
-already lives under `$HOMEBREW_PREFIX/etc/bluefin-cli`; the Homebrew copy keeps
-being read and written. The same rule covers `config.yaml` and the state files
-`countme.json`, `shell.json`, `motd.json`, and `sunset.json`, so no state is
-lost when the home config directory appears.
+The rule applies to each file, not to the directory. It covers `config.yaml`
+and the state files `countme.json`, `shell.json`, `motd.json`, and
+`sunset.json`.
+
+If a file exists under `$HOMEBREW_PREFIX/etc/bluefin-cli`, the CLI keeps that
+file in use. A new `~/.config/bluefin-cli` directory does not change this.
 
 For steps on each platform, see the setup guides for [Linux](setup-linux.md), [macOS](setup-macos.md),
 and [Windows](setup-windows.md).
@@ -82,7 +82,7 @@ These are read directly in Go code and are not part of the Viper config:
 
 | Variable | Effect |
 |---|---|
-| `HOMEBREW_PREFIX` | When set, `bluefin-cli` uses `$HOMEBREW_PREFIX/etc/bluefin-cli` for each config or state file that exists only there. Also consulted when locating `brew` itself. |
+| `HOMEBREW_PREFIX` | When set, `bluefin-cli` uses `$HOMEBREW_PREFIX/etc/bluefin-cli` for a config or state file that exists only there. Also consulted when locating `brew` itself. |
 | `BLUEFIN_DISABLE_COUNTME` | Set to any non-empty value to opt out of the anonymous countme usage ping ([`internal/countme/countme.go`](../internal/countme/countme.go)). |
 | `WSL_DISTRO_NAME`, `WSL_INTEROP` | Used (alongside `/proc` markers) to detect WSL; affects Windows-specific install paths. |
 | `LOCALAPPDATA` | Used on Windows to locate per-user app data for terminal/font registration. |
