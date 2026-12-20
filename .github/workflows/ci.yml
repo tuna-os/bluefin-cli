@@ -920,4 +920,5 @@ jobs:
     - name: golangci-lint
       uses: golangci/golangci-lint-action@v9.3.0
       with:
+        skip-save-cache: ${{ github.ref != 'refs/heads/main' }}
         version: latest
