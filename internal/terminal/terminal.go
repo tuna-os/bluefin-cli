@@ -123,6 +123,22 @@ const (
 	markerEnd   = "# --- bluefin-cli managed end ---"
 )
 
+func stripGhosttyManagedBlock(content string) string {
+	start := strings.Index(content, markerStart)
+	end := strings.Index(content, markerEnd)
+	if start < 0 || end < start {
+		return content
+	}
+
+	cut := end + len(markerEnd)
+	if strings.HasPrefix(content[cut:], "\r\n") {
+		cut += 2
+	} else if strings.HasPrefix(content[cut:], "\n") {
+		cut++
+	}
+	return content[:start] + content[cut:]
+}
+
 // ghosttyConfigDir returns Ghostty's config directory (XDG path works on
 // macOS too).
 func ghosttyConfigDir() (string, error) {
@@ -251,11 +267,7 @@ func writeGhosttyConfigUnix() error {
 		return err
 	}
 	content := string(existing)
-	if start := strings.Index(content, markerStart); start >= 0 {
-		if end := strings.Index(content, markerEnd); end >= 0 {
-			content = content[:start] + content[end+len(markerEnd)+1:]
-		}
-	}
+	content = stripGhosttyManagedBlock(content)
 	content = strings.TrimRight(content, "\n")
 	if content != "" {
 		content += "\n\n"

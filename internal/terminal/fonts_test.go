@@ -163,6 +163,28 @@ func TestUpdateWezTermFont(t *testing.T) {
 	}
 }
 
+func TestUpdateWezTermFontInsertsBeforeReturnConfig(t *testing.T) {
+	dir := t.TempDir()
+	cfgPath := filepath.Join(dir, ".wezterm.lua")
+	initial := "local config = wezterm.config_builder()\nconfig.window_padding = { left = 8 }\nreturn config\n"
+	if err := os.WriteFile(cfgPath, []byte(initial), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := updateWezTermFont(dir, "JetBrainsMono Nerd Font"); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := os.ReadFile(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "local config = wezterm.config_builder()\nconfig.window_padding = { left = 8 }\nconfig.font = wezterm.font 'JetBrainsMono Nerd Font'\nreturn config\n"
+	if string(got) != want {
+		t.Errorf("config = %q, want %q", got, want)
+	}
+}
+
 func TestUpdateGhosttyFont(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("HOME", dir)
@@ -192,5 +214,62 @@ func TestUpdateGhosttyFont(t *testing.T) {
 	}
 	if !strings.Contains(string(got), markerStart) {
 		t.Errorf("expected managed block start marker, got: %s", got)
+	}
+}
+
+func TestUpdateGhosttyFontManagedBlockAtEOF(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("HOME", dir)
+	t.Setenv("USERPROFILE", dir)
+	ghosttyDir := filepath.Join(dir, ".config", "ghostty")
+	if err := os.MkdirAll(ghosttyDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	initial := "some-setting = value\n" + markerStart + "\nold setting\n" + markerEnd
+	cfgPath := filepath.Join(ghosttyDir, "config")
+	if err := os.WriteFile(cfgPath, []byte(initial), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := updateGhosttyFont("JetBrainsMono Nerd Font"); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := os.ReadFile(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Count(string(got), markerStart) != 1 || strings.Contains(string(got), "old setting") {
+		t.Errorf("expected old managed block to be replaced, got: %s", got)
+	}
+	if !strings.HasPrefix(string(got), "some-setting = value\n\n"+markerStart) {
+		t.Errorf("expected unmanaged setting to be preserved, got: %s", got)
+	}
+}
+
+func TestUpdateGhosttyFontIgnoresReversedManagedMarkers(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("HOME", dir)
+	t.Setenv("USERPROFILE", dir)
+	ghosttyDir := filepath.Join(dir, ".config", "ghostty")
+	if err := os.MkdirAll(ghosttyDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	initial := "some-setting = value\n" + markerEnd + "\nkeep this\n" + markerStart + "\nold setting\n"
+	cfgPath := filepath.Join(ghosttyDir, "config")
+	if err := os.WriteFile(cfgPath, []byte(initial), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := updateGhosttyFont("JetBrainsMono Nerd Font"); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := os.ReadFile(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(string(got), "some-setting = value\n"+markerEnd+"\nkeep this\n"+markerStart+"\nold setting") {
+		t.Errorf("expected reversed markers and their contents to remain untouched, got: %s", got)
 	}
 }
