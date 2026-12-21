@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"runtime"
@@ -35,7 +36,7 @@ func GetBrewfilePackages(path string) ([]Package, error) {
 	if err != nil {
 		return nil, fmt.Errorf("reading %s: %w", path, err)
 	}
-	return parseBrewfileBytes(data), nil
+	return parseBrewfileBytes(data)
 }
 
 func getUnixBundlePackages(bundleName string) ([]Package, error) {
@@ -47,7 +48,7 @@ func getUnixBundlePackages(bundleName string) ([]Package, error) {
 	if err != nil {
 		return nil, fmt.Errorf("could not read bundle %s: %w", bundleName, err)
 	}
-	return parseBrewfileBytes(data), nil
+	return parseBrewfileBytes(data)
 }
 
 func getWindowsBundlePackages(bundleName string) ([]Package, error) {
@@ -73,41 +74,57 @@ func getWindowsBundlePackages(bundleName string) ([]Package, error) {
 }
 
 // parseBrewfileBytes parses brew/cask lines from a Brewfile, skipping taps and flatpaks.
-func parseBrewfileBytes(data []byte) []Package {
+func parseBrewfileBytes(data []byte) ([]Package, error) {
+	return parseBrewfile(bytes.NewReader(data))
+}
+
+func parseBrewfile(reader io.Reader) ([]Package, error) {
 	var pkgs []Package
-	scanner := bufio.NewScanner(bytes.NewReader(data))
-	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text())
-		if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, "tap ") || strings.HasPrefix(line, "flatpak ") {
-			continue
+	bufferedReader := bufio.NewReader(reader)
+	for {
+		line, err := bufferedReader.ReadString('\n')
+		if err != nil && err != io.EOF {
+			return nil, err
 		}
-		var kind string
-		switch {
-		case strings.HasPrefix(line, "brew "):
-			kind = "brew"
-		case strings.HasPrefix(line, "cask "):
-			kind = "cask"
-		case strings.HasPrefix(line, "winget "):
-			kind = "winget"
-		case strings.HasPrefix(line, "scoop "):
-			kind = "scoop"
-		case strings.HasPrefix(line, "choco "):
-			kind = "choco"
-		default:
-			continue
+		if pkg, ok := parseBrewfileLine(line); ok {
+			pkgs = append(pkgs, pkg)
 		}
-		name := extractQuotedName(line)
-		if name == "" {
-			continue
+		if err == io.EOF {
+			return pkgs, nil
 		}
-		// Use the last path segment as the display ID (e.g. "tap/pkg" → "pkg")
-		displayID := name
-		if idx := strings.LastIndex(name, "/"); idx >= 0 {
-			displayID = name[idx+1:]
-		}
-		pkgs = append(pkgs, Package{Name: displayID, ID: name, Kind: kind})
 	}
-	return pkgs
+}
+
+func parseBrewfileLine(line string) (Package, bool) {
+	line = strings.TrimSpace(line)
+	if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, "tap ") || strings.HasPrefix(line, "flatpak ") {
+		return Package{}, false
+	}
+	var kind string
+	switch {
+	case strings.HasPrefix(line, "brew "):
+		kind = "brew"
+	case strings.HasPrefix(line, "cask "):
+		kind = "cask"
+	case strings.HasPrefix(line, "winget "):
+		kind = "winget"
+	case strings.HasPrefix(line, "scoop "):
+		kind = "scoop"
+	case strings.HasPrefix(line, "choco "):
+		kind = "choco"
+	default:
+		return Package{}, false
+	}
+	name := extractQuotedName(line)
+	if name == "" {
+		return Package{}, false
+	}
+	// Use the last path segment as the display ID (e.g. "tap/pkg" → "pkg")
+	displayID := name
+	if idx := strings.LastIndex(name, "/"); idx >= 0 {
+		displayID = name[idx+1:]
+	}
+	return Package{Name: displayID, ID: name, Kind: kind}, true
 }
 
 func extractQuotedName(line string) string {
