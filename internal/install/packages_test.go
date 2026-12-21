@@ -1,8 +1,27 @@
 package install
 
 import (
+	"errors"
+	"strings"
 	"testing"
 )
+
+type errorReader struct {
+	err error
+}
+
+func (r errorReader) Read([]byte) (int, error) {
+	return 0, r.err
+}
+
+func mustParseBrewfileBytes(t *testing.T, data []byte) []Package {
+	t.Helper()
+	pkgs, err := parseBrewfileBytes(data)
+	if err != nil {
+		t.Fatalf("parseBrewfileBytes returned error: %v", err)
+	}
+	return pkgs
+}
 
 func TestExtractQuotedName_Basic(t *testing.T) {
 	got := extractQuotedName(`brew "git"`)
@@ -54,7 +73,7 @@ func TestExtractQuotedName_MultipleQuotes(t *testing.T) {
 }
 
 func TestParseBrewfileBytes_Empty(t *testing.T) {
-	pkgs := parseBrewfileBytes([]byte{})
+	pkgs := mustParseBrewfileBytes(t, []byte{})
 	if len(pkgs) != 0 {
 		t.Errorf("expected 0 packages for empty input, got %d", len(pkgs))
 	}
@@ -62,7 +81,7 @@ func TestParseBrewfileBytes_Empty(t *testing.T) {
 
 func TestParseBrewfileBytes_OnlyComments(t *testing.T) {
 	data := []byte("# this is a comment\n# another one\n")
-	pkgs := parseBrewfileBytes(data)
+	pkgs := mustParseBrewfileBytes(t, data)
 	if len(pkgs) != 0 {
 		t.Errorf("expected 0 packages for comments-only, got %d", len(pkgs))
 	}
@@ -70,7 +89,7 @@ func TestParseBrewfileBytes_OnlyComments(t *testing.T) {
 
 func TestParseBrewfileBytes_OnlyTapsAndFlatpaks(t *testing.T) {
 	data := []byte("tap \"homebrew/core\"\nflatpak \"some.app\"\n")
-	pkgs := parseBrewfileBytes(data)
+	pkgs := mustParseBrewfileBytes(t, data)
 	if len(pkgs) != 0 {
 		t.Errorf("expected 0 packages for taps/flatpaks only, got %d", len(pkgs))
 	}
@@ -78,7 +97,7 @@ func TestParseBrewfileBytes_OnlyTapsAndFlatpaks(t *testing.T) {
 
 func TestParseBrewfileBytes_BrewAndCask(t *testing.T) {
 	data := []byte("brew \"git\"\ncask \"visual-studio-code\"\n")
-	pkgs := parseBrewfileBytes(data)
+	pkgs := mustParseBrewfileBytes(t, data)
 	if len(pkgs) != 2 {
 		t.Fatalf("expected 2 packages, got %d", len(pkgs))
 	}
@@ -98,7 +117,7 @@ func TestParseBrewfileBytes_BrewAndCask(t *testing.T) {
 
 func TestParseBrewfileBytes_UnknownLine(t *testing.T) {
 	data := []byte("brew \"git\"\nsomething \"else\"\ncask \"code\"\n")
-	pkgs := parseBrewfileBytes(data)
+	pkgs := mustParseBrewfileBytes(t, data)
 	if len(pkgs) != 2 {
 		t.Fatalf("expected 2 packages (unknown lines skipped), got %d", len(pkgs))
 	}
@@ -106,7 +125,7 @@ func TestParseBrewfileBytes_UnknownLine(t *testing.T) {
 
 func TestParseBrewfileBytes_TapPrefixName(t *testing.T) {
 	data := []byte("brew \"homebrew/core/git\"\n")
-	pkgs := parseBrewfileBytes(data)
+	pkgs := mustParseBrewfileBytes(t, data)
 	if len(pkgs) != 1 {
 		t.Fatalf("expected 1 package, got %d", len(pkgs))
 	}
@@ -121,7 +140,7 @@ func TestParseBrewfileBytes_TapPrefixName(t *testing.T) {
 
 func TestParseBrewfileBytes_WhitespaceLines(t *testing.T) {
 	data := []byte("brew \"git\"\n  \n\ncask \"code\"\n")
-	pkgs := parseBrewfileBytes(data)
+	pkgs := mustParseBrewfileBytes(t, data)
 	if len(pkgs) != 2 {
 		t.Fatalf("expected 2 packages (whitespace lines skipped), got %d", len(pkgs))
 	}
@@ -129,8 +148,33 @@ func TestParseBrewfileBytes_WhitespaceLines(t *testing.T) {
 
 func TestParseBrewfileBytes_MixedContent(t *testing.T) {
 	data := []byte("# Bluefin Brewfile\ntap \"homebrew/core\"\nbrew \"git\"\nbrew \"fish\"\ncask \"docker\"\nflatpak \"org.mozilla.firefox\"\n")
-	pkgs := parseBrewfileBytes(data)
+	pkgs := mustParseBrewfileBytes(t, data)
 	if len(pkgs) != 3 {
 		t.Fatalf("expected 3 packages (brew + cask only), got %d: %+v", len(pkgs), pkgs)
+	}
+}
+
+func TestParseBrewfileBytes_LongLine(t *testing.T) {
+	data := []byte("brew \"git\"\nbrew \"" + strings.Repeat("a", 70_000) + "\"\nbrew \"wget\"\n")
+	pkgs, err := parseBrewfileBytes(data)
+	if err != nil {
+		t.Fatalf("parseBrewfileBytes returned error: %v", err)
+	}
+	if len(pkgs) != 3 {
+		t.Fatalf("expected 3 packages, got %d: %+v", len(pkgs), pkgs)
+	}
+	if pkgs[0].ID != "git" || pkgs[2].ID != "wget" {
+		t.Errorf("expected long line not to drop its neighbors, got first=%q last=%q", pkgs[0].ID, pkgs[2].ID)
+	}
+}
+
+func TestParseBrewfileReader_Error(t *testing.T) {
+	wantErr := errors.New("read failed")
+	_, err := parseBrewfile(errorReader{err: wantErr})
+	if err == nil {
+		t.Fatal("expected read error")
+	}
+	if !errors.Is(err, wantErr) {
+		t.Fatalf("error = %v, want %v", err, wantErr)
 	}
 }
