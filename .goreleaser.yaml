@@ -112,7 +112,8 @@ brews:
     repository:
       owner: tuna-os
       name: homebrew-tap
-      branch: main
+      # The tap's bluefin-cli-pr.yml workflow opens the pull request on push.
+      branch: bluefin-cli-{{ .Version }}
       git:
         url: git@github.com:tuna-os/homebrew-tap.git
         private_key: "{{ .Env.HOMEBREW_TAP_SSH_KEY }}"
