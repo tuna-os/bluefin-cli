@@ -17,12 +17,13 @@ import (
 )
 
 var (
-	lat       float64
-	lon       float64
-	dayWall   string
-	nightWall string
-	wallTheme string
-	enable    bool
+	lat                        float64
+	lon                        float64
+	dayWall                    string
+	nightWall                  string
+	wallTheme                  string
+	enable                     bool
+	delegateSunsetToWindowsCLI = sunset.DelegateToWindowsCLI
 )
 
 var sunsetCmd = &cobra.Command{
@@ -32,8 +33,12 @@ var sunsetCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) error {
 		// Handle WSL Delegation
 		if env.IsWSL() {
-			return sunset.DelegateToWindowsCLI(
-				append([]string{"sunset"}, os.Args[2:]...),
+			delegatedArgs := []string{"sunset"}
+			if len(os.Args) > 2 {
+				delegatedArgs = append(delegatedArgs, os.Args[2:]...)
+			}
+			return delegateSunsetToWindowsCLI(
+				delegatedArgs,
 				sunset.RunnerIO{Stdout: os.Stdout, Stderr: os.Stderr, Stdin: os.Stdin},
 				nil,
 			)
@@ -83,8 +88,8 @@ var sunsetCmd = &cobra.Command{
 func RunSunsetSetupFlow() error {
 	// Handle WSL Delegation
 	if env.IsWSL() {
-		return sunset.DelegateToWindowsCLI(
-			append([]string{"sunset"}, os.Args[2:]...),
+		return delegateSunsetToWindowsCLI(
+			[]string{"sunset", "setup"},
 			sunset.RunnerIO{Stdout: os.Stdout, Stderr: os.Stderr, Stdin: os.Stdin},
 			nil,
 		)
