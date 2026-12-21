@@ -263,6 +263,16 @@ func getInitCachePath(shell string) (string, error) {
 }
 
 func Init(shell string, config *Config) (string, error) {
+	return initWithCache(shell, config, true, nil)
+}
+
+// InitWithOverrides renders an init script using explicit per-invocation
+// settings without reading or writing the cache.
+func InitWithOverrides(shell string, config *Config, overrides map[string]bool) (string, error) {
+	return initWithCache(shell, config, false, overrides)
+}
+
+func initWithCache(shell string, config *Config, useCache bool, overrides map[string]bool) (string, error) {
 	if config == nil {
 		config = DefaultConfig(shell)
 	}
@@ -270,8 +280,10 @@ func Init(shell string, config *Config) (string, error) {
 	// Try to serve a cached init script to avoid expensive tool-availability
 	// checks on every interactive shell startup (issue #59). The cache is
 	// invalidated when the bluefin-cli binary or the shell config changes.
-	if cached, ok := loadInitCache(shell); ok {
-		return cached, nil
+	if useCache {
+		if cached, ok := loadInitCache(shell); ok {
+			return cached, nil
+		}
 	}
 
 	tools := ToolsForShell(shell)
@@ -282,6 +294,10 @@ func Init(shell string, config *Config) (string, error) {
 
 	// Synchronize configuration with installed tools in PATH
 	for _, tool := range tools {
+		if _, overridden := overrides[strings.ToLower(tool.Name)]; overridden {
+			continue
+		}
+
 		isInstalled := isBinaryAvailable(tool)
 
 		isEnabled := config.IsEnabled(tool.Name)
@@ -312,7 +328,8 @@ func Init(shell string, config *Config) (string, error) {
 	}
 
 	// MOTD consistency check (if manual override happened)
-	if motdNeedsGlow && config.IsEnabled("Motd") && !config.IsEnabled("Glow") {
+	_, motdOverridden := overrides["motd"]
+	if motdNeedsGlow && !motdOverridden && config.IsEnabled("Motd") && !config.IsEnabled("Glow") {
 		// If MOTD enabled but Glow disabled, try to enable Glow
 		if _, err := exec.LookPath("glow"); err == nil {
 			config.SetEnabled("Glow", true)
@@ -344,7 +361,9 @@ func Init(shell string, config *Config) (string, error) {
 		sb.WriteString("\n")
 		sb.WriteString(shellPowerShellScript)
 		result := sb.String()
-		saveInitCache(shell, result)
+		if useCache {
+			saveInitCache(shell, result)
+		}
 		return result, nil
 	}
 
@@ -373,7 +392,9 @@ func Init(shell string, config *Config) (string, error) {
 	sb.WriteString(spec.script())
 
 	result := sb.String()
-	saveInitCache(shell, result)
+	if useCache {
+		saveInitCache(shell, result)
+	}
 	return result, nil
 }
 

@@ -51,17 +51,29 @@ Save the script to a file and source it from there:
 			config = shell.DefaultConfig(shellName)
 		}
 
+		overrides := make(map[string]bool)
+		if cmd.Flags().Changed("motd") {
+			config.SetEnabled("Motd", *toolFlags["motd"])
+			overrides["motd"] = *toolFlags["motd"]
+		}
+
 		for _, tool := range shell.Tools {
 			flagName := strings.ToLower(tool.Name)
 			if cmd.Flags().Changed(flagName) {
 				if val, ok := toolFlags[flagName]; ok {
 					config.SetEnabled(tool.Name, *val)
+					overrides[flagName] = *val
 				}
 			}
 		}
 
 		// Generate bling/shell script
-		script, err := shell.Init(shellName, config)
+		var script string
+		if len(overrides) > 0 {
+			script, err = shell.InitWithOverrides(shellName, config, overrides)
+		} else {
+			script, err = shell.Init(shellName, config)
+		}
 		if err != nil {
 			return err
 		}

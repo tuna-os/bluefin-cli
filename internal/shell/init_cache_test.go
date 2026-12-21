@@ -66,3 +66,28 @@ func TestInitCacheWithoutHeaderIsStale(t *testing.T) {
 		t.Fatalf("loadInitCache() = %q, served a cache with no release stamp", got)
 	}
 }
+
+func TestInitServesWarmCacheWithoutOverrides(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+
+	const cachedScript = "echo cached\n"
+	saveInitCache("bash", cachedScript)
+	path, err := getInitCachePath("bash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	future := time.Now().Add(time.Hour)
+	if err := os.Chtimes(path, future, future); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := Init("bash", DefaultConfig("bash"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != cachedScript {
+		t.Errorf("Init() = %q, want warm cached script %q", got, cachedScript)
+	}
+}
