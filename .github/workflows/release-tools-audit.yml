@@ -15,8 +15,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Audit the whole toolchain: every release tool is a devDependency.
-      # npm's bundled dependencies currently have high findings; npm audit fix
-      # would require a breaking semantic-release downgrade.
-      - run: npm audit --audit-level=critical
+      # Audit the whole toolchain: every release tool is a devDependency, so
+      # --omit=dev would skip them.
+      - run: npm audit --audit-level=high
         working-directory: tools/release
