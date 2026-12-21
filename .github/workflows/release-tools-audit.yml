@@ -15,9 +15,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Audit the full tree because the release toolchain is all devDependencies.
-      # Use critical while the remaining high findings are in npm's bundled tar,
-      # pulled in through @semantic-release/npm (not loaded by .releaserc.json);
-      # the latest npm still has no fix. Raise this to high once it does.
-      - run: npm audit --audit-level=critical
+      - name: Test the audit exception
+        run: node --test check-audit.test.js
+        working-directory: tools/release
+      # @semantic-release/npm brings npm@11.21.3 with bundled tar@7.5.22.
+      # The release config does not activate that plugin, and npm has not
+      # published a bundle with a patched tar. Only these findings are excepted.
+      - name: Audit the full release-tool dependency tree
+        run: |
+          audit_status=0
+          npm audit --audit-level=high --json > "$RUNNER_TEMP/release-tools-audit.json" || audit_status=$?
+          node check-audit.js "$RUNNER_TEMP/release-tools-audit.json" "$audit_status"
         working-directory: tools/release
