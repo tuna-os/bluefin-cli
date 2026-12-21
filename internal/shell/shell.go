@@ -263,6 +263,16 @@ func getInitCachePath(shell string) (string, error) {
 }
 
 func Init(shell string, config *Config) (string, error) {
+	return initWithCache(shell, config, true, nil)
+}
+
+// InitWithOverrides renders an init script using explicit per-invocation
+// settings without reading or writing the cache.
+func InitWithOverrides(shell string, config *Config, overrides map[string]bool) (string, error) {
+	return initWithCache(shell, config, false, overrides)
+}
+
+func initWithCache(shell string, config *Config, useCache bool, overrides map[string]bool) (string, error) {
 	if config == nil {
 		config = DefaultConfig(shell)
 	}
@@ -270,18 +280,26 @@ func Init(shell string, config *Config) (string, error) {
 	// Try to serve a cached init script to avoid expensive tool-availability
 	// checks on every interactive shell startup (issue #59). The cache is
 	// invalidated when the bluefin-cli binary or the shell config changes.
-	if cached, ok := loadInitCache(shell); ok {
-		return cached, nil
+	if useCache {
+		if cached, ok := loadInitCache(shell); ok {
+			return cached, nil
+		}
 	}
 
 	tools := ToolsForShell(shell)
 	configUpdated := false
+	_, motdOverridden := overrides["motd"]
+	_, glowOverridden := overrides["glow"]
 	// Glow renders bluefin-cli's own MOTD. uwelcome renders its greeting
 	// itself, so where it is installed the MOTD setting does not follow Glow.
 	motdNeedsGlow := !motd.Uwelcome()
 
 	// Synchronize configuration with installed tools in PATH
 	for _, tool := range tools {
+		if _, overridden := overrides[strings.ToLower(tool.Name)]; overridden {
+			continue
+		}
+
 		isInstalled := isBinaryAvailable(tool)
 
 		isEnabled := config.IsEnabled(tool.Name)
@@ -295,7 +313,7 @@ func Init(shell string, config *Config) (string, error) {
 			configUpdated = true
 
 			// If Glow is disabled, also disable MOTD
-			if tool.Name == "Glow" && motdNeedsGlow {
+			if tool.Name == "Glow" && motdNeedsGlow && !motdOverridden {
 				config.SetEnabled("Motd", false)
 			}
 		} else if !isEnabled && isInstalled && !tool.OptIn {
@@ -305,16 +323,20 @@ func Init(shell string, config *Config) (string, error) {
 			fmt.Fprintf(os.Stderr, "bluefin-cli: %s found in PATH, automatically enabling.\n", tool.Name)
 
 			// If Glow is found, also enable MOTD
-			if tool.Name == "Glow" && motdNeedsGlow {
+			if tool.Name == "Glow" && motdNeedsGlow && !motdOverridden {
 				config.SetEnabled("Motd", true)
 			}
 		}
 	}
 
 	// MOTD consistency check (if manual override happened)
-	if motdNeedsGlow && config.IsEnabled("Motd") && !config.IsEnabled("Glow") {
-		// If MOTD enabled but Glow disabled, try to enable Glow
-		if _, err := exec.LookPath("glow"); err == nil {
+	if motdNeedsGlow && !motdOverridden && config.IsEnabled("Motd") && !config.IsEnabled("Glow") {
+		// An explicit Glow override takes precedence over MOTD's dependency.
+		if glowOverridden {
+			config.SetEnabled("Motd", false)
+			configUpdated = true
+		} else if _, err := exec.LookPath("glow"); err == nil {
+			// If MOTD enabled but Glow disabled, try to enable Glow
 			config.SetEnabled("Glow", true)
 			configUpdated = true
 		} else {
@@ -324,7 +346,7 @@ func Init(shell string, config *Config) (string, error) {
 		}
 	}
 
-	if configUpdated {
+	if configUpdated && len(overrides) == 0 {
 		if err := SaveConfig(config); err != nil {
 			fmt.Fprintf(os.Stderr, "bluefin-cli: failed to save updated config: %v\n", err)
 		} else {
@@ -344,7 +366,9 @@ func Init(shell string, config *Config) (string, error) {
 		sb.WriteString("\n")
 		sb.WriteString(shellPowerShellScript)
 		result := sb.String()
-		saveInitCache(shell, result)
+		if useCache {
+			saveInitCache(shell, result)
+		}
 		return result, nil
 	}
 
@@ -373,7 +397,9 @@ func Init(shell string, config *Config) (string, error) {
 	sb.WriteString(spec.script())
 
 	result := sb.String()
-	saveInitCache(shell, result)
+	if useCache {
+		saveInitCache(shell, result)
+	}
 	return result, nil
 }
 
