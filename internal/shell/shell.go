@@ -288,6 +288,8 @@ func initWithCache(shell string, config *Config, useCache bool, overrides map[st
 
 	tools := ToolsForShell(shell)
 	configUpdated := false
+	_, motdOverridden := overrides["motd"]
+	_, glowOverridden := overrides["glow"]
 	// Glow renders bluefin-cli's own MOTD. uwelcome renders its greeting
 	// itself, so where it is installed the MOTD setting does not follow Glow.
 	motdNeedsGlow := !motd.Uwelcome()
@@ -311,7 +313,7 @@ func initWithCache(shell string, config *Config, useCache bool, overrides map[st
 			configUpdated = true
 
 			// If Glow is disabled, also disable MOTD
-			if tool.Name == "Glow" && motdNeedsGlow {
+			if tool.Name == "Glow" && motdNeedsGlow && !motdOverridden {
 				config.SetEnabled("Motd", false)
 			}
 		} else if !isEnabled && isInstalled && !tool.OptIn {
@@ -321,17 +323,20 @@ func initWithCache(shell string, config *Config, useCache bool, overrides map[st
 			fmt.Fprintf(os.Stderr, "bluefin-cli: %s found in PATH, automatically enabling.\n", tool.Name)
 
 			// If Glow is found, also enable MOTD
-			if tool.Name == "Glow" && motdNeedsGlow {
+			if tool.Name == "Glow" && motdNeedsGlow && !motdOverridden {
 				config.SetEnabled("Motd", true)
 			}
 		}
 	}
 
 	// MOTD consistency check (if manual override happened)
-	_, motdOverridden := overrides["motd"]
 	if motdNeedsGlow && !motdOverridden && config.IsEnabled("Motd") && !config.IsEnabled("Glow") {
-		// If MOTD enabled but Glow disabled, try to enable Glow
-		if _, err := exec.LookPath("glow"); err == nil {
+		// An explicit Glow override takes precedence over MOTD's dependency.
+		if glowOverridden {
+			config.SetEnabled("Motd", false)
+			configUpdated = true
+		} else if _, err := exec.LookPath("glow"); err == nil {
+			// If MOTD enabled but Glow disabled, try to enable Glow
 			config.SetEnabled("Glow", true)
 			configUpdated = true
 		} else {
@@ -341,7 +346,7 @@ func initWithCache(shell string, config *Config, useCache bool, overrides map[st
 		}
 	}
 
-	if configUpdated {
+	if configUpdated && len(overrides) == 0 {
 		if err := SaveConfig(config); err != nil {
 			fmt.Fprintf(os.Stderr, "bluefin-cli: failed to save updated config: %v\n", err)
 		} else {

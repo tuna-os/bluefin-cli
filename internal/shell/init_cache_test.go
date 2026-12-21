@@ -3,6 +3,7 @@ package shell
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -90,4 +91,73 @@ func TestInitServesWarmCacheWithoutOverrides(t *testing.T) {
 	if got != cachedScript {
 		t.Errorf("Init() = %q, want warm cached script %q", got, cachedScript)
 	}
+}
+
+func TestInitWithOverridesPreservesMotdOverrideAndConfig(t *testing.T) {
+	config := setupInitWithOverridesTest(t)
+	config.SetEnabled("Glow", false)
+	config.SetEnabled("Motd", false)
+	if err := SaveConfig(config); err != nil {
+		t.Fatal(err)
+	}
+	configPath, err := getConfigPath()
+	if err != nil {
+		t.Fatal(err)
+	}
+	before, err := os.ReadFile(configPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := InitWithOverrides("bash", config, map[string]bool{"motd": false})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(got, "export BLUEFIN_SHELL_ENABLE_MOTD=0") {
+		t.Errorf("InitWithOverrides() did not preserve the MOTD override:\n%s", got)
+	}
+	after, err := os.ReadFile(configPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(after) != string(before) {
+		t.Errorf("InitWithOverrides() changed shell config:\nbefore:\n%s\nafter:\n%s", before, after)
+	}
+}
+
+func TestInitWithOverridesPreservesGlowOverride(t *testing.T) {
+	config := setupInitWithOverridesTest(t)
+	config.SetEnabled("Glow", false)
+	config.SetEnabled("Motd", true)
+
+	got, err := InitWithOverrides("bash", config, map[string]bool{"glow": false})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(got, "export BLUEFIN_SHELL_ENABLE_GLOW=0") {
+		t.Errorf("InitWithOverrides() did not preserve the Glow override:\n%s", got)
+	}
+	if !strings.Contains(got, "export BLUEFIN_SHELL_ENABLE_MOTD=0") {
+		t.Errorf("InitWithOverrides() did not disable MOTD without Glow:\n%s", got)
+	}
+}
+
+func setupInitWithOverridesTest(t *testing.T) *Config {
+	t.Helper()
+
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("HOMEBREW_PREFIX", "")
+	path := t.TempDir()
+	t.Setenv("PATH", path)
+	if err := os.WriteFile(filepath.Join(path, "glow"), nil, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	config := DefaultConfig("bash")
+	for _, tool := range Tools {
+		config.SetEnabled(tool.Name, false)
+	}
+	return config
 }
