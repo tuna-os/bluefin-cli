@@ -111,8 +111,13 @@ GoReleaser configuration, forks, or documentation.
 
 Create an SSH key pair. Add the public key to `tuna-os/homebrew-tap` as a
 deploy key with write access. Store the private key in this repository as
-`HOMEBREW_TAP_SSH_KEY`. GoReleaser uses it to push over SSH to the tap's `main`
-branch. A successful publication writes `Formula/bluefin-cli.rb`.
+`HOMEBREW_TAP_SSH_KEY`. GoReleaser uses it to push the formula over SSH to the
+per-release `bluefin-cli-{{ .Version }}` branch. The tap's `bluefin-cli-pr.yml`
+workflow opens a pull request when that branch is pushed; GoReleaser does not
+open it. Do not merge this publishing change until
+`tuna-os/homebrew-tap#133` has added that workflow, or the formula will be
+published without a pull request. A successful publication writes
+`Formula/bluefin-cli.rb`.
 
 ### Scoop
 

@@ -206,8 +206,8 @@ jobs:
     - name: Show Node version
       run: node --version
 
-    - name: Run tuner and configuration contract tests
-      run: node --test scripts/test-auto-qa-tuner.mjs scripts/test-auto-qa-config.mjs
+    - name: Run tuner, configuration, and release contract tests
+      run: node --test scripts/test-auto-qa-tuner.mjs scripts/test-auto-qa-config.mjs scripts/test-goreleaser-config.mjs
 
   # Same variant matrix as `test`: ./test/ execs the binary at the repo root,
   # so each variant has to be exercised against its own build.
