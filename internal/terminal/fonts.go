@@ -95,11 +95,7 @@ func updateGhosttyFont(family string) error {
 
 	content := string(existing)
 	// Remove existing managed block if any
-	if start := strings.Index(content, markerStart); start >= 0 {
-		if end := strings.Index(content, markerEnd); end >= 0 {
-			content = content[:start] + content[end+len(markerEnd)+1:]
-		}
-	}
+	content = stripGhosttyManagedBlock(content)
 	content = strings.TrimRight(content, "\n")
 
 	var block strings.Builder
@@ -203,7 +199,7 @@ func updateWezTermFont(configDir, family string) error {
 		// Insert before the return config line
 		insertBefore := "\nreturn config"
 		if idx := strings.Index(content, insertBefore); idx >= 0 {
-			content = content[:idx] + newLine + "\n" + content[idx:]
+			content = content[:idx] + "\n" + newLine + content[idx:]
 		} else {
 			content = strings.TrimRight(content, "\n") + "\n" + newLine + "\n"
 		}
