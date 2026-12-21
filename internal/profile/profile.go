@@ -96,6 +96,9 @@ func Parse(data []byte) (*Profile, error) {
 	if p.Version != 1 {
 		return nil, fmt.Errorf("unsupported profile version %d", p.Version)
 	}
+	if len(p.Tools) == 0 {
+		p.Tools = nil
+	}
 	return &p, nil
 }
 
