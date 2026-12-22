@@ -1,6 +1,9 @@
 package install
 
-import "testing"
+import (
+	"reflect"
+	"testing"
+)
 
 func TestParseBrewSearch(t *testing.T) {
 	raw := "==> Formulae\nripgrep\nripgrep-all\n\n"
@@ -21,6 +24,26 @@ func TestParseWingetSearch(t *testing.T) {
 	}
 	if pkgs[0].ID != "Microsoft.VisualStudioCode" || pkgs[0].Name != "Visual Studio Code" || pkgs[0].Kind != "winget" {
 		t.Errorf("unexpected first result: %+v", pkgs[0])
+	}
+}
+
+// winget pads its table by terminal column, so a name with multibyte or
+// double-width characters shifts the byte offsets of the columns after it.
+func TestParseWingetSearch_MultibyteNames(t *testing.T) {
+	raw := "Name         Id              Version  Source\n" +
+		"--------------------------------------------\n" +
+		"Pokémon Café Example.Cafe    1.0      winget\n" +
+		"Long name o… Example.Long    1.1      winget\n" +
+		"微信输入法   Tencent.WeType  1.2      winget\n" +
+		"Plain        Example.Plain   1.3      winget\n"
+	want := []Package{
+		{Name: "Pokémon Café", ID: "Example.Cafe", Kind: "winget"},
+		{Name: "Long name o…", ID: "Example.Long", Kind: "winget"},
+		{Name: "微信输入法", ID: "Tencent.WeType", Kind: "winget"},
+		{Name: "Plain", ID: "Example.Plain", Kind: "winget"},
+	}
+	if got := parseWingetSearch(raw); !reflect.DeepEqual(got, want) {
+		t.Errorf("got  %+v\nwant %+v", got, want)
 	}
 }
 
