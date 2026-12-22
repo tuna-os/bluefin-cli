@@ -9,6 +9,7 @@ const npmVia = [
   "@npmcli/metavuln-calculator",
   "@sigstore/tuf",
   "glob",
+  "init-package-json",
   "libnpmdiff",
   "libnpmexec",
   "libnpmfund",
@@ -21,13 +22,28 @@ const npmVia = [
 
 const expectedAudit = {
   metadata: {
-    vulnerabilities: { info: 0, low: 0, moderate: 21, high: 2, critical: 0, total: 23 },
+    vulnerabilities: { info: 0, low: 0, moderate: 21, high: 4, critical: 0, total: 25 },
   },
   vulnerabilities: {
+    "init-package-json": {
+      severity: "high",
+      via: ["promzard"],
+      nodes: ["node_modules/npm/node_modules/init-package-json"],
+    },
     npm: {
       severity: "high",
       via: npmVia,
       nodes: ["node_modules/npm"],
+    },
+    promzard: {
+      severity: "high",
+      via: [
+        {
+          severity: "high",
+          url: "https://github.com/advisories/GHSA-fc4x-77cm-c82f",
+        },
+      ],
+      nodes: ["node_modules/npm/node_modules/promzard"],
     },
     tar: {
       severity: "high",
@@ -45,6 +61,7 @@ const expectedAudit = {
 const lockfile = {
   packages: {
     "node_modules/npm": { version: "11.21.3" },
+    "node_modules/npm/node_modules/promzard": { version: "3.0.1" },
     "node_modules/npm/node_modules/tar": { version: "7.5.22" },
   },
 };
@@ -53,7 +70,7 @@ const releaseConfig = {
   plugins: ["@semantic-release/commit-analyzer", "@semantic-release/github"],
 };
 
-test("allows only the known bundled npm tar findings", () => {
+test("allows only the known bundled npm tar and promzard findings", () => {
   assert.deepEqual(checkAudit(expectedAudit, lockfile, releaseConfig, 1), []);
 });
 
@@ -64,8 +81,8 @@ test("rejects a high-severity finding outside the npm bundle", () => {
     via: [],
     nodes: ["node_modules/cross-spawn"],
   };
-  report.metadata.vulnerabilities.high = 3;
-  report.metadata.vulnerabilities.total = 24;
+  report.metadata.vulnerabilities.high = 5;
+  report.metadata.vulnerabilities.total = 26;
 
   assert.match(checkAudit(report, lockfile, releaseConfig, 1).join("\n"), /cross-spawn/);
 });
@@ -89,4 +106,41 @@ test("rejects the exception if the npm plugin becomes active", () => {
     checkAudit(expectedAudit, lockfile, changedConfig, 1).join("\n"),
     /inactive/,
   );
+});
+
+test("rejects promzard findings outside the reviewed exception", () => {
+  const cases = {
+    advisory: (report) => {
+      report.vulnerabilities.promzard.via.push({
+        severity: "critical",
+        url: "https://github.com/advisories/GHSA-0000-0000-0000",
+      });
+    },
+    path: (report) => {
+      report.vulnerabilities.promzard.nodes.push("node_modules/promzard");
+    },
+    "dependent path": (report) => {
+      report.vulnerabilities["init-package-json"].nodes.push("node_modules/init-package-json");
+    },
+    "dependent advisory": (report) => {
+      report.vulnerabilities["init-package-json"].via.push({
+        severity: "high",
+        url: "https://github.com/advisories/GHSA-0000-0000-0000",
+      });
+    },
+    version: (_report, lock) => {
+      lock.packages["node_modules/npm/node_modules/promzard"].version = "4.0.0";
+    },
+  };
+
+  for (const [name, change] of Object.entries(cases)) {
+    const report = structuredClone(expectedAudit);
+    const changedLockfile = structuredClone(lockfile);
+    change(report, changedLockfile);
+    assert.match(
+      checkAudit(report, changedLockfile, releaseConfig, 1).join("\n"),
+      /promzard finding does not match/,
+      name,
+    );
+  }
 });

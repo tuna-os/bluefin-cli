@@ -8,6 +8,7 @@ const expectedNpmDependencies = [
   "@npmcli/metavuln-calculator",
   "@sigstore/tuf",
   "glob",
+  "init-package-json",
   "libnpmdiff",
   "libnpmexec",
   "libnpmfund",
@@ -43,6 +44,12 @@ const allowedTarAdvisories = new Set([
   "https://github.com/advisories/GHSA-9239-v992-p74f",
 ]);
 
+// npm uses promzard, through init-package-json, only for `npm init`. As of
+// 2026-12-22 no patched promzard exists: the advisory covers every release.
+const allowedPromzardAdvisory = "https://github.com/advisories/GHSA-fc4x-77cm-c82f";
+
+const expectedHighNames = ["init-package-json", "npm", "promzard", "tar"];
+
 function checkAudit(report, lockfile, releaseConfig, auditStatus) {
   const errors = [];
   const counts = report?.metadata?.vulnerabilities;
@@ -74,7 +81,7 @@ function checkAudit(report, lockfile, releaseConfig, auditStatus) {
   }
 
   const highNames = high.map(([name]) => name).sort();
-  if (JSON.stringify(highNames) !== JSON.stringify(["npm", "tar"])) {
+  if (JSON.stringify(highNames) !== JSON.stringify(expectedHighNames)) {
     errors.push(`unexpected high-severity findings: ${highNames.join(", ")}`);
     return errors;
   }
@@ -111,6 +118,27 @@ function checkAudit(report, lockfile, releaseConfig, auditStatus) {
     );
   }
 
+  const promzard = vulnerabilities.promzard;
+  const promzardAdvisories = promzard.via.filter((item) =>
+    ["high", "critical"].includes(item.severity),
+  );
+  const initPackageJson = vulnerabilities["init-package-json"];
+  if (
+    promzard.severity !== "high" ||
+    JSON.stringify(promzard.nodes) !==
+      JSON.stringify(["node_modules/npm/node_modules/promzard"]) ||
+    lockfile?.packages?.["node_modules/npm/node_modules/promzard"]?.version !== "3.0.1" ||
+    promzardAdvisories.length === 0 ||
+    promzardAdvisories.some((item) => item.url !== allowedPromzardAdvisory) ||
+    JSON.stringify(initPackageJson.nodes) !==
+      JSON.stringify(["node_modules/npm/node_modules/init-package-json"]) ||
+    JSON.stringify(initPackageJson.via) !== JSON.stringify(["promzard"])
+  ) {
+    errors.push(
+      "promzard finding does not match the reviewed bundled promzard@3.0.1 version, path, or advisory",
+    );
+  }
+
   return errors;
 }
 
@@ -131,7 +159,7 @@ if (require.main === module) {
     process.exitCode = 1;
   } else if (auditStatus === 1) {
     console.log(
-      "npm audit found only the reviewed, inactive npm@11.21.3 bundled tar@7.5.22 advisories",
+      "npm audit found only the reviewed, inactive npm@11.21.3 bundled tar@7.5.22 and promzard@3.0.1 advisories",
     );
   } else {
     console.log("npm audit passed with no high-severity findings");
