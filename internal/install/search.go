@@ -7,6 +7,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/charmbracelet/x/ansi"
 )
 
 // SearchPackages queries the package managers available on this platform
@@ -78,8 +80,25 @@ func parseBrewSearch(raw, kind string) []Package {
 	return out
 }
 
+// splitAtColumn splits s at a terminal column. Double-width characters count
+// as two columns, and a character is never cut in half.
+func splitAtColumn(s string, column int) (before, after string) {
+	offset := 0
+	for offset < len(s) {
+		cluster, width := ansi.FirstGraphemeCluster(s[offset:], ansi.GraphemeWidth)
+		if width > column {
+			break
+		}
+		column -= width
+		offset += len(cluster)
+	}
+	return s[:offset], s[offset:]
+}
+
 // parseWingetSearch handles winget's fixed-width table using the header's
 // column offsets (names can contain spaces, so whitespace splitting fails).
+// The offsets are terminal columns, not bytes: winget pads by display width,
+// so a multibyte name shifts the bytes of the columns after it.
 func parseWingetSearch(raw string) []Package {
 	lines := strings.Split(strings.ReplaceAll(raw, "\r\n", "\n"), "\n")
 	idStart, verStart := -1, -1
@@ -87,22 +106,21 @@ func parseWingetSearch(raw string) []Package {
 	for _, line := range lines {
 		if idStart < 0 {
 			if idx := strings.Index(line, "Id"); idx > 0 && strings.HasPrefix(strings.TrimSpace(line), "Name") {
-				idStart = idx
-				if v := strings.Index(line, "Version"); v > idStart {
-					verStart = v
+				idStart = ansi.StringWidth(line[:idx])
+				if v := strings.Index(line, "Version"); v > idx {
+					verStart = ansi.StringWidth(line[:v])
 				}
 			}
 			continue
 		}
-		if strings.HasPrefix(line, "---") || len(line) <= idStart {
+		if strings.HasPrefix(line, "---") {
 			continue
 		}
-		name := strings.TrimSpace(line[:idStart])
-		rest := line[idStart:]
-		id := strings.TrimSpace(rest)
-		if verStart > idStart && len(line) > verStart {
-			id = strings.TrimSpace(line[idStart:verStart])
+		name, rest := splitAtColumn(line, idStart)
+		if verStart > idStart {
+			rest, _ = splitAtColumn(rest, verStart-idStart)
 		}
+		name, id := strings.TrimSpace(name), strings.TrimSpace(rest)
 		if id == "" || strings.Contains(id, " ") {
 			continue
 		}
