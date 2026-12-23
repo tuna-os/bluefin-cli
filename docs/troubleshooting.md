@@ -30,6 +30,39 @@ on Alpine/musl systems, and installs `eza`, `fzf`, and `starship` when they
 are missing. It does not fix network or Homebrew PATH issues; use the manual
 steps above.
 
+### Machine-readable output
+
+`bluefin-cli doctor --json` prints the same report on stdout as one JSON
+document, without styling:
+
+```json
+{
+  "schema_version": 1,
+  "checks": [
+    {
+      "ok": false,
+      "warn": true,
+      "name": "Shell integration enabled (bash)",
+      "note": "run: bluefin-cli shell bash on"
+    }
+  ],
+  "failures": 0
+}
+```
+
+- A check passed when `ok` is true. When `ok` is false, `warn` tells a warning
+  (true) from a failure (false). `note` holds a detail or fix hint and is
+  omitted when empty.
+- `failures` counts failed checks, not warnings. The exit code is nonzero when
+  it is above zero, and the report is still printed. Error messages go to
+  stderr.
+- The exit code is also nonzero if the report could not be written.
+- `schema_version` increases when a field is removed, renamed, or changes
+  meaning. New fields can appear without an increase. The text in `name` and
+  `note` is for people and can change at any time.
+- `--json` cannot be combined with `--fix` or `--bench`. To fix first, run
+  `doctor --fix`, then `doctor --json`.
+
 ## Common issues
 
 ### Homebrew is installed but not found
