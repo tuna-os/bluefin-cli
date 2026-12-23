@@ -10,9 +10,19 @@ import (
 	"github.com/tuna-os/bluefin-cli/internal/tui/app"
 )
 
+// diagnose is a seam: tests replace it to exercise reports, such as hard
+// failures, that the live probes cannot produce on demand.
+var diagnose = doctor.Diagnose
+
 var doctorCmd = &cobra.Command{
 	Use:   "doctor",
 	Short: "Diagnose common problems with your Bluefin CLI setup",
+	Long: `Diagnose common problems with your Bluefin CLI setup.
+
+The exit code is nonzero when a check fails; warnings do not affect it.
+
+--json prints the report on stdout as one JSON document instead of styled
+text. It only reports, so it cannot be combined with --fix or --bench.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if bench, _ := cmd.Flags().GetBool("bench"); bench {
 			return runBench()
@@ -20,8 +30,18 @@ var doctorCmd = &cobra.Command{
 		if fix, _ := cmd.Flags().GetBool("fix"); fix {
 			runDoctorFixes()
 		}
-		report, failures := doctorReport()
-		fmt.Println(report)
+		var failures int
+		if asJSON, _ := cmd.Flags().GetBool("json"); asJSON {
+			report := diagnose(defaultDoctorOptions())
+			if err := doctor.WriteJSON(cmd.OutOrStdout(), report); err != nil {
+				return err
+			}
+			failures = report.Failures
+		} else {
+			var text string
+			text, failures = doctorReport()
+			fmt.Println(text)
+		}
 		if failures > 0 {
 			return fmt.Errorf("%d check(s) failed", failures)
 		}
@@ -32,6 +52,9 @@ var doctorCmd = &cobra.Command{
 func init() {
 	doctorCmd.Flags().Bool("fix", false, "Apply safe automatic fixes before reporting")
 	doctorCmd.Flags().Bool("bench", false, "Benchmark interactive shell startup vs a bare shell")
+	doctorCmd.Flags().Bool("json", false, "Print the report as JSON")
+	doctorCmd.MarkFlagsMutuallyExclusive("json", "fix")
+	doctorCmd.MarkFlagsMutuallyExclusive("json", "bench")
 	rootCmd.AddCommand(doctorCmd)
 	app.Register(app.Action{
 		ID: "doctor", Icon: "🩺", Label: "Doctor", Section: "Home",
@@ -70,6 +93,6 @@ func runBench() error {
 // doctorReport runs all checks and formats the results for terminal output;
 // failures counts hard failures (warnings excluded).
 func doctorReport() (string, int) {
-	report := doctor.Diagnose(defaultDoctorOptions())
+	report := diagnose(defaultDoctorOptions())
 	return doctorrender.ReportText(report), report.Failures
 }

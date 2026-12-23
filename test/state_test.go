@@ -1,6 +1,7 @@
 package test
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -242,6 +243,56 @@ func TestDoctorFixReachesState(t *testing.T) {
 	// Tidy the sandbox.
 	if _, err := runCommand(t, "shell", "bash", "off"); err != nil {
 		t.Fatalf("cleanup failed: %v", err)
+	}
+}
+
+// TestDoctorJSON: the shipped binary's `doctor --json` must emit one clean
+// JSON document whose failure count agrees with the exit code.
+func TestDoctorJSON(t *testing.T) {
+	cmd := commandWithEnv(t, nil, "doctor", "--json")
+	out, err := cmd.Output()
+	if cmd.ProcessState == nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(out), "\x1b") {
+		t.Errorf("stdout contains ANSI escapes: %q", out)
+	}
+	var got struct {
+		SchemaVersion int              `json:"schema_version"`
+		Checks        []map[string]any `json:"checks"`
+		Failures      int              `json:"failures"`
+	}
+	if jsonErr := json.Unmarshal(out, &got); jsonErr != nil {
+		t.Fatalf("stdout is not JSON: %v\n%s", jsonErr, out)
+	}
+	if got.SchemaVersion != 1 || len(got.Checks) == 0 {
+		t.Errorf("unexpected report: %+v", got)
+	}
+	if (got.Failures > 0) != (err != nil) {
+		t.Errorf("failures = %d but exit error = %v", got.Failures, err)
+	}
+}
+
+// TestDoctorJSONWriteFailure: output that never reached its destination must
+// not be reported as success.
+func TestDoctorJSONWriteFailure(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("/dev/full is Linux-only")
+	}
+	full, err := os.OpenFile("/dev/full", os.O_WRONLY, 0)
+	if err != nil {
+		t.Skip(err)
+	}
+	defer func() { _ = full.Close() }()
+
+	var stderr strings.Builder
+	cmd := commandWithEnv(t, nil, "doctor", "--json")
+	cmd.Stdout, cmd.Stderr = full, &stderr
+	if err := cmd.Run(); err == nil {
+		t.Error("doctor --json exited 0 although stdout could not be written")
+	}
+	if !strings.Contains(stderr.String(), "writing JSON report") {
+		t.Errorf("stderr does not explain the write failure: %q", stderr.String())
 	}
 }
 

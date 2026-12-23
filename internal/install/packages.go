@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/tuna-os/bluefin-cli/internal/notice"
+	"github.com/tuna-os/bluefin-cli/internal/pkgmanager"
 )
 
 // Package is a cross-platform representation of a single installable package.
@@ -185,16 +186,8 @@ func markInstalledBrew(pkgs []Package) []Package {
 }
 
 func markInstalledWinget(pkgs []Package) []Package {
-	installed := make(map[string]bool)
-	out, err := exec.Command("winget", "list", "--source", "winget", "--accept-source-agreements").Output()
-	if err == nil {
-		for _, line := range strings.Split(string(out), "\n") {
-			fields := strings.Fields(line)
-			for _, f := range fields {
-				installed[strings.ToLower(strings.TrimSpace(f))] = true
-			}
-		}
-	}
+	// Without a list (winget missing or failing) nothing is marked.
+	installed, _ := pkgmanager.InstalledWingetIDs()
 	result := make([]Package, len(pkgs))
 	for i, p := range pkgs {
 		p.Installed = installed[strings.ToLower(p.ID)]

@@ -1,5 +1,5 @@
-// The Windows tool-installation backend: winget and Scoop/Chocolatey
-// dispatch, gsudo elevation, and the bundled PowerShell modules.
+// The Windows tool-installation backend: which tools to install through the
+// winget adapter in internal/pkgmanager, and the bundled PowerShell modules.
 //
 // Split out of shell.go (tuna-os/bluefin-cli#217). Deliberately NOT named
 // something ending in _windows.go: that suffix is an implicit GOOS build
@@ -18,6 +18,7 @@ import (
 	"strings"
 
 	"github.com/tuna-os/bluefin-cli/internal/notice"
+	"github.com/tuna-os/bluefin-cli/internal/pkgmanager"
 )
 
 func installToolsWindows(cfg *Config) {
@@ -25,8 +26,7 @@ func installToolsWindows(cfg *Config) {
 		notice.Emit(notice.Error, "Warning: Failed to ensure PowerShell modules: %v", err)
 	}
 
-	availableManagers := availableWindowsManagers()
-	if len(availableManagers) == 0 {
+	if pkgmanager.DetectWinget() == "" {
 		notice.Emit(notice.Error, "Skipping tool installation: winget not found")
 		return
 	}
@@ -37,14 +37,14 @@ func installToolsWindows(cfg *Config) {
 
 	for _, tool := range tools {
 		if strings.EqualFold(tool.Name, "Gsudo") && cfg.IsEnabled(tool.Name) {
-			if err := ensureWindowsTool(tool.Binary, tool.Pkg, availableManagers); err != nil {
+			if err := ensureWindowsTool(tool.Binary, tool.Pkg); err != nil {
 				notice.Emit(notice.Error, "Warning: Failed to install %s: %v", tool.Pkg, err)
 			}
 			break
 		}
 	}
 
-	if err := primeGsudoCache(); err != nil {
+	if err := pkgmanager.PrimeGsudoCache(); err != nil {
 		notice.Emit(notice.Info, "Proceeding without gsudo elevation cache: %s", err.Error())
 	}
 
@@ -54,14 +54,14 @@ func installToolsWindows(cfg *Config) {
 		}
 
 		if cfg.IsEnabled(tool.Name) {
-			if err := ensureWindowsTool(tool.Binary, tool.Pkg, availableManagers); err != nil {
+			if err := ensureWindowsTool(tool.Binary, tool.Pkg); err != nil {
 				notice.Emit(notice.Error, "Warning: Failed to install %s: %v", tool.Pkg, err)
 			}
 		}
 	}
 
 	if cfg.IsEnabled("Motd") {
-		if err := ensureWindowsTool("glow", "charmbracelet.glow", availableManagers); err != nil {
+		if err := ensureWindowsTool("glow", "charmbracelet.glow"); err != nil {
 			notice.Emit(notice.Error, "Warning: Failed to install glow: %v", err)
 		}
 	}
@@ -127,7 +127,7 @@ func windowsPowerShellExe() string {
 	return "powershell.exe"
 }
 
-func ensureWindowsTool(binary, pkg string, managers []string) error {
+func ensureWindowsTool(binary, pkg string) error {
 	if _, err := exec.LookPath(binary); err == nil {
 		return nil
 	}
@@ -138,135 +138,25 @@ func ensureWindowsTool(binary, pkg string, managers []string) error {
 	}
 
 	seen := map[string]bool{}
-	for _, manager := range managers {
-		for _, candidate := range candidates {
-			candidate = strings.TrimSpace(candidate)
-			if candidate == "" {
-				continue
-			}
-
-			key := manager + "::" + candidate
-			if seen[key] {
-				continue
-			}
-			seen[key] = true
-
-			if err := tryInstallWithWindowsManager(manager, candidate); err == nil {
-				notice.Emit(notice.Success, "%s installed via %s", pkg, manager)
-				return nil
-			}
-
-			if _, err := exec.LookPath(binary); err == nil {
-				notice.Emit(notice.Success, "%s is already available", pkg)
-				return nil
-			}
+	for _, candidate := range candidates {
+		candidate = strings.TrimSpace(candidate)
+		if candidate == "" || seen[candidate] {
+			continue
 		}
-	}
+		seen[candidate] = true
 
-	return fmt.Errorf("no matching package found in available managers")
-}
-
-func availableWindowsManagers() []string {
-	priority := []string{"winget"}
-	available := make([]string, 0, len(priority))
-	for _, manager := range priority {
-		if _, err := exec.LookPath(manager); err == nil {
-			available = append(available, manager)
-		}
-	}
-	return available
-}
-
-func tryInstallWithWindowsManager(manager, candidate string) error {
-	switch manager {
-	case "winget":
-		if wingetPackageInstalled(candidate) {
+		if err := pkgmanager.InstallWinget(candidate); err == nil {
+			notice.Emit(notice.Success, "%s installed via winget", pkg)
 			return nil
 		}
 
-		if err := runWingetInstallWithOptionalGsudo("--id", candidate, "--exact", "--source", "winget", "--accept-source-agreements", "--accept-package-agreements", "--silent"); err == nil {
-			return nil
-		}
-
-		if err := runWingetInstallWithOptionalGsudo("--name", candidate, "--source", "winget", "--accept-source-agreements", "--accept-package-agreements", "--silent"); err == nil {
-			return nil
-		}
-
-		if wingetPackageInstalled(candidate) {
-			return nil
-		}
-
-		return fmt.Errorf("winget install failed for %s", candidate)
-	default:
-		return fmt.Errorf("unsupported manager: %s", manager)
-	}
-}
-
-func runWingetInstallWithOptionalGsudo(args ...string) error {
-	wingetArgs := append([]string{"install"}, args...)
-
-	wingetPath := resolveWindowsExecutable("winget")
-	if wingetPath == "" {
-		wingetPath = "winget"
-	}
-
-	if gsudoPath := resolveWindowsExecutable("gsudo"); gsudoPath != "" {
-		commandArgs := append([]string{wingetPath}, wingetArgs...)
-		cmd := exec.Command(gsudoPath, commandArgs...)
-		cmd.Stdout = os.Stdout
-		cmd.Stderr = os.Stderr
-		if err := cmd.Run(); err == nil {
+		if _, err := exec.LookPath(binary); err == nil {
+			notice.Emit(notice.Success, "%s is already available", pkg)
 			return nil
 		}
 	}
 
-	cmd := exec.Command(wingetPath, wingetArgs...)
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-	return cmd.Run()
-}
-
-func primeGsudoCache() error {
-	gsudoPath := resolveWindowsExecutable("gsudo")
-	if gsudoPath == "" {
-		return fmt.Errorf("gsudo not found")
-	}
-
-	cmd := exec.Command(gsudoPath, "cache", "on")
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-	return cmd.Run()
-}
-
-func resolveWindowsExecutable(name string) string {
-	if path, err := exec.LookPath(name); err == nil {
-		return path
-	}
-
-	localAppData := strings.TrimSpace(os.Getenv("LOCALAPPDATA"))
-	if localAppData != "" {
-		candidate := filepath.Join(localAppData, "Microsoft", "WinGet", "Links", name+".exe")
-		if info, err := os.Stat(candidate); err == nil && !info.IsDir() {
-			return candidate
-		}
-	}
-
-	return ""
-}
-
-func wingetPackageInstalled(candidate string) bool {
-	cmd := exec.Command("winget", "list", "--id", candidate, "--exact", "--source", "winget", "--accept-source-agreements")
-	out, err := cmd.Output()
-	if err != nil {
-		return false
-	}
-
-	text := strings.ToLower(string(out))
-	if strings.Contains(text, "no installed package") {
-		return false
-	}
-
-	return strings.Contains(text, strings.ToLower(candidate))
+	return fmt.Errorf("no matching package found in winget")
 }
 
 //go:embed resources/psfileicons/PSFileIcons.dll

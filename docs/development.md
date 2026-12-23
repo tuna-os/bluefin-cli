@@ -63,7 +63,7 @@ this split.
 | `shell` | Shell experience for Bash, Zsh, Fish, ash, Nushell, and PowerShell: enabling and disabling, rendering the init script, status, and uninstall. |
 | `install` | Packages, bundles, Brewfiles, and wallpaper collections. Embeds Brewfiles and wallpaper metadata from `install/resources/`. `install/render` formats the bundle list. |
 | `notice` | Progress messages from `shell` and `install`, which never print or style output themselves. `notice/render` formats them; `cmd/root.go` connects the two. |
-| `pkgmanager` | Package manager selection on Alpine-family hosts (coldbrew, then apk). |
+| `pkgmanager` | Package manager adapters: selection on Alpine-family hosts (coldbrew, then apk), and winget on Windows. |
 | `config` | Persisted configuration file. |
 | `env` | Config directory lookup and terminal environment detection. |
 | `profile` | Portable profiles: export, import, diff, and gist sync. |

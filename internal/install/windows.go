@@ -14,6 +14,7 @@ import (
 
 	"github.com/tuna-os/bluefin-cli/internal/env"
 	"github.com/tuna-os/bluefin-cli/internal/notice"
+	"github.com/tuna-os/bluefin-cli/internal/pkgmanager"
 )
 
 type windowsManager string
@@ -24,7 +25,6 @@ const (
 
 var (
 	windowsManagerPriority = []windowsManager{managerWinget}
-	windowsLookPath        = exec.LookPath
 	windowsRunCommand      = func(cmd *exec.Cmd) error {
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
@@ -113,6 +113,10 @@ func InstallWindowsPackages(pkgs []WindowsPackage) error {
 	notice.Emit(notice.Bundle, "Installing selected Windows packages...")
 	notice.Emit(notice.Info, "Manager: winget")
 
+	if err := pkgmanager.PrimeGsudoCache(); err != nil {
+		notice.Emit(notice.Info, "Proceeding without gsudo elevation cache: %s", err.Error())
+	}
+
 	var unmatched []string
 	for _, pkg := range pkgs {
 		if err := installWindowsManifestPackage(availableManagers, pkg); err != nil {
@@ -151,7 +155,7 @@ func installWindowsManifestPackage(availableManagers []string, pkg WindowsPackag
 
 	for _, manager := range availableManagers {
 		for _, candidate := range candidatesForManager(manager, candidates) {
-			if tryInstallWithManager(manager, candidate) == nil {
+			if pkgmanager.InstallWinget(candidate) == nil {
 				label := pkg.Name
 				if strings.TrimSpace(label) == "" {
 					label = pkg.ID
@@ -165,39 +169,13 @@ func installWindowsManifestPackage(availableManagers []string, pkg WindowsPackag
 	return fmt.Errorf("no package match for %s", pkg.ID)
 }
 
+// AvailableWindowsManagers returns the supported package managers found on
+// this host.
 func AvailableWindowsManagers() []string {
-	available := make([]string, 0, len(windowsManagerPriority))
-	for _, manager := range windowsManagerPriority {
-		if isWindowsManagerAvailable(manager) {
-			available = append(available, string(manager))
-		}
+	if pkgmanager.DetectWinget() == "" {
+		return nil
 	}
-	return available
-}
-
-func isWindowsManagerAvailable(manager windowsManager) bool {
-	bin := string(manager)
-	if manager == managerWinget {
-		bin = "winget"
-	}
-
-	_, err := windowsLookPath(bin)
-	return err == nil
-}
-
-func tryInstallWithManager(manager, candidate string) error {
-	switch manager {
-	case string(managerWinget):
-		cmd := exec.Command("winget", "install", "--id", candidate, "--exact", "--source", "winget", "--accept-source-agreements", "--accept-package-agreements", "--silent")
-		if err := windowsRunCommand(cmd); err == nil {
-			return nil
-		}
-
-		fallback := exec.Command("winget", "install", "--name", candidate, "--source", "winget", "--accept-source-agreements", "--accept-package-agreements", "--silent")
-		return windowsRunCommand(fallback)
-	default:
-		return fmt.Errorf("unsupported manager: %s", manager)
-	}
+	return []string{string(managerWinget)}
 }
 
 func ensureWindowsManagersBootstrap(getAvailable func() []string) ([]string, error) {
