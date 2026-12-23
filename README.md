@@ -228,6 +228,7 @@ bluefin-cli status
 
 ```bash
 bluefin-cli doctor
+bluefin-cli doctor --json   # machine-readable report on stdout
 ```
 
 #### Update
