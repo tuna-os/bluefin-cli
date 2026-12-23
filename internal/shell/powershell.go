@@ -64,11 +64,7 @@ func togglePowerShell(enable bool) error {
 		}
 	}
 
-	if enable {
-		fmt.Println(FormatToggleResult("powershell", true, changedAny))
-	} else {
-		fmt.Println(FormatToggleResult("powershell", false, changedAny))
-	}
+	emitToggleResult("powershell", enable, changedAny)
 
 	if enable {
 		if cfg, err := LoadConfig("powershell"); err == nil {

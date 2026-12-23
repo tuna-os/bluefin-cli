@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+
+	"github.com/tuna-os/bluefin-cli/internal/notice"
 )
 
 // HomeBrewfile returns the user's Brewfile path, preferring an existing
@@ -41,7 +43,7 @@ func AddToBrewfile(path, name, kind string) error {
 	}
 	for _, p := range mustParse(path) {
 		if p.ID == name {
-			fmt.Printf("%s already in %s\n", name, path)
+			notice.Emit(notice.Plain, "%s already in %s", name, path)
 			return nil
 		}
 	}
@@ -53,7 +55,7 @@ func AddToBrewfile(path, name, kind string) error {
 	if _, err := fmt.Fprintf(f, "%s \"%s\"\n", kind, name); err != nil {
 		return err
 	}
-	fmt.Printf("Added %s %q to %s\n", kind, name, path)
+	notice.Emit(notice.Plain, "Added %s %q to %s", kind, name, path)
 	return nil
 }
 
@@ -86,7 +88,7 @@ func RemoveFromBrewfile(path string, names []string) error {
 	if err := os.WriteFile(path, []byte(strings.Join(out, "\n")), 0o644); err != nil {
 		return err
 	}
-	fmt.Printf("Removed %d entr%s from %s\n", removed, map[bool]string{true: "y", false: "ies"}[removed == 1], path)
+	notice.Emit(notice.Plain, "Removed %d entr%s from %s", removed, map[bool]string{true: "y", false: "ies"}[removed == 1], path)
 	return nil
 }
 
@@ -106,7 +108,7 @@ func DumpBrewfile(path string) error {
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("brew bundle dump: %w", err)
 	}
-	fmt.Printf("Captured installed packages to %s\n", path)
+	notice.Emit(notice.Plain, "Captured installed packages to %s", path)
 	return nil
 }
 
@@ -124,7 +126,7 @@ func dumpWindows(path string) error {
 		_ = tmp.Close()
 		defer func() { _ = os.Remove(tmpName) }()
 		if out, err := exec.Command("winget", "export", "-o", tmpName, "--accept-source-agreements").CombinedOutput(); err != nil {
-			fmt.Printf("winget export: %v\n%s", err, out)
+			notice.Emit(notice.Plain, "winget export: %v\n%s", err, strings.TrimRight(string(out), "\r\n"))
 		} else if data, err := os.ReadFile(tmpName); err == nil {
 			var doc struct {
 				Sources []struct {
@@ -173,7 +175,7 @@ func dumpWindows(path string) error {
 	if err := os.WriteFile(path, []byte(b.String()), 0o644); err != nil {
 		return err
 	}
-	fmt.Printf("Captured installed packages to %s\n", path)
+	notice.Emit(notice.Plain, "Captured installed packages to %s", path)
 	return nil
 }
 
@@ -194,7 +196,7 @@ func InstallBrewfileAll(path string) error {
 	}
 	if hasBrewLines {
 		if _, err := exec.LookPath("brew"); err != nil {
-			fmt.Println("skipping brew/cask entries: homebrew not found (https://brew.sh)")
+			notice.Emit(notice.Plain, "skipping brew/cask entries: homebrew not found (https://brew.sh)")
 		} else {
 			cmd := exec.Command("brew", "bundle", "install", "--file="+path)
 			cmd.Stdout = os.Stdout
@@ -216,10 +218,10 @@ func InstallBrewfileAll(path string) error {
 			continue
 		}
 		if _, err := exec.LookPath(p.Kind); err != nil {
-			fmt.Printf("skipping %s %q: %s not installed\n", p.Kind, p.ID, p.Kind)
+			notice.Emit(notice.Plain, "skipping %s %q: %s not installed", p.Kind, p.ID, p.Kind)
 			continue
 		}
-		fmt.Printf("%s: installing %s\n", p.Kind, p.ID)
+		notice.Emit(notice.Plain, "%s: installing %s", p.Kind, p.ID)
 		argv := append(append([]string{}, args...), p.ID)
 		var cmd *exec.Cmd
 		if p.Kind == "scoop" {
@@ -231,7 +233,7 @@ func InstallBrewfileAll(path string) error {
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
 		if err := cmd.Run(); err != nil {
-			fmt.Printf("  %s %s failed: %v\n", p.Kind, p.ID, err)
+			notice.Emit(notice.Plain, "  %s %s failed: %v", p.Kind, p.ID, err)
 		}
 	}
 	return nil

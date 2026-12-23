@@ -10,6 +10,8 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/tuna-os/bluefin-cli/internal/countme"
 	"github.com/tuna-os/bluefin-cli/internal/install"
+	"github.com/tuna-os/bluefin-cli/internal/notice"
+	noticerender "github.com/tuna-os/bluefin-cli/internal/notice/render"
 	"github.com/tuna-os/bluefin-cli/internal/shell"
 )
 
@@ -88,8 +90,19 @@ func initInstaller() {
 	install.SetInstaller(inst)
 }
 
+// initNotices prints what the domain packages report. os.Stdout and os.Stderr
+// are read on every notice because app.RunnerScreen swaps them to capture a
+// task's output.
+func initNotices() {
+	printer := &noticerender.Printer{}
+	notice.SetSink(func(n notice.Notice) {
+		printer.Print(os.Stdout, os.Stderr, n)
+	})
+}
+
 func init() {
 	rootCmd.SetVersionTemplate(fmt.Sprintf("bluefin-cli version %s\n", reportedVersion()))
 	shell.Version = reportedVersion()
 	initInstaller()
+	initNotices()
 }

@@ -13,6 +13,7 @@ import (
 	"charm.land/huh/v2"
 
 	"github.com/tuna-os/bluefin-cli/internal/env"
+	"github.com/tuna-os/bluefin-cli/internal/notice"
 )
 
 type windowsManager string
@@ -109,8 +110,8 @@ func InstallWindowsPackages(pkgs []WindowsPackage) error {
 		return fmt.Errorf("winget is required on Windows and was not found")
 	}
 
-	fmt.Println(infoStyle.Render("📦 Installing selected Windows packages..."))
-	fmt.Println(infoStyle.Render("Manager: winget"))
+	notice.Emit(notice.Bundle, "Installing selected Windows packages...")
+	notice.Emit(notice.Info, "Manager: winget")
 
 	var unmatched []string
 	for _, pkg := range pkgs {
@@ -125,20 +126,20 @@ func InstallWindowsPackages(pkgs []WindowsPackage) error {
 
 	if len(unmatched) > 0 {
 		unavailablePath, writeErr := writeWingetUnavailableList(unmatched)
-		fmt.Println()
-		fmt.Println(errorStyle.Render("⚠ Some packages are unavailable in winget and were skipped:"))
+		notice.Emit(notice.Plain, "")
+		notice.Emit(notice.Warning, "Some packages are unavailable in winget and were skipped:")
 		for _, name := range unmatched {
-			fmt.Printf("  - %s\n", name)
+			notice.Emit(notice.Item, "%s", name)
 		}
 		if unavailablePath != "" {
-			fmt.Println(infoStyle.Render("Unavailable list saved to: " + unavailablePath))
+			notice.Emit(notice.Info, "Unavailable list saved to: %s", unavailablePath)
 		}
 		if writeErr != nil {
-			fmt.Println(errorStyle.Render("Warning: could not write unavailable list: " + writeErr.Error()))
+			notice.Emit(notice.Error, "Warning: could not write unavailable list: %s", writeErr.Error())
 		}
 	}
 
-	fmt.Println(successStyle.Render("✓ Windows package installation complete"))
+	notice.Emit(notice.Success, "Windows package installation complete")
 	return nil
 }
 
@@ -155,7 +156,7 @@ func installWindowsManifestPackage(availableManagers []string, pkg WindowsPackag
 				if strings.TrimSpace(label) == "" {
 					label = pkg.ID
 				}
-				fmt.Println(successStyle.Render(fmt.Sprintf("✓ %s (%s)", label, manager)))
+				notice.Emit(notice.Success, "%s (%s)", label, manager)
 				return nil
 			}
 		}
@@ -214,7 +215,7 @@ func ensureWindowsManagersBootstrap(getAvailable func() []string) ([]string, err
 			return
 		}
 
-		fmt.Println(infoStyle.Render("No Windows package manager detected. Bluefin CLI can help bootstrap one now."))
+		notice.Emit(notice.Info, "No Windows package manager detected. Bluefin CLI can help bootstrap one now.")
 
 		for _, manager := range windowsManagerPriority {
 			installNow, err := promptInstallWindowsManager(manager)
@@ -228,7 +229,7 @@ func ensureWindowsManagersBootstrap(getAvailable func() []string) ([]string, err
 			}
 
 			if err := bootstrapWindowsManager(manager); err != nil {
-				fmt.Println(errorStyle.Render(fmt.Sprintf("Failed to install %s: %v", manager, err)))
+				notice.Emit(notice.Error, "Failed to install %s: %v", manager, err)
 			}
 
 			available = getAvailable()
@@ -259,8 +260,8 @@ func promptInstallWindowsManager(manager windowsManager) (bool, error) {
 func bootstrapWindowsManager(manager windowsManager) error {
 	switch manager {
 	case managerWinget:
-		fmt.Println(infoStyle.Render("Opening Microsoft App Installer page for winget..."))
-		fmt.Println(infoStyle.Render("If it does not open automatically, install from: https://apps.microsoft.com/detail/9NBLGGH4NNS1"))
+		notice.Emit(notice.Info, "Opening Microsoft App Installer page for winget...")
+		notice.Emit(notice.Info, "If it does not open automatically, install from: https://apps.microsoft.com/detail/9NBLGGH4NNS1")
 		cmd := exec.Command("rundll32", "url.dll,FileProtocolHandler", "https://apps.microsoft.com/detail/9NBLGGH4NNS1")
 		if err := windowsRunCommand(cmd); err != nil {
 			return fmt.Errorf("could not open App Installer page: %w", err)

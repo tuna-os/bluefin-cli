@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/tuna-os/bluefin-cli/internal/env"
+	"github.com/tuna-os/bluefin-cli/internal/notice"
 )
 
 type UnixInstaller struct{}
@@ -79,13 +80,14 @@ func (i *UnixInstaller) InstallWallpapers(casks []string) error {
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("failed to install wallpaper casks: %w", err)
 	}
-	fmt.Println(successStyle.Render("✓ Wallpaper casks installed!"))
+	notice.Emit(notice.Success, "Wallpaper casks installed!")
 
 	// macOS specific instructions
 	if runtime.GOOS == "darwin" {
 		home, _ := os.UserHomeDir()
-		fmt.Println("\n" + infoStyle.Render("Wallpapers installed to: "+filepath.Join(home, "Library/Desktop Pictures")))
-		fmt.Println(infoStyle.Render("To use: System Settings > Wallpaper > Add Folder"))
+		notice.Emit(notice.Plain, "")
+		notice.Emit(notice.Info, "Wallpapers installed to: %s", filepath.Join(home, "Library/Desktop Pictures"))
+		notice.Emit(notice.Info, "To use: System Settings > Wallpaper > Add Folder")
 	}
 
 	return nil
