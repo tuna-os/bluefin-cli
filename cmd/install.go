@@ -7,6 +7,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/tuna-os/bluefin-cli/internal/env"
 	"github.com/tuna-os/bluefin-cli/internal/install"
+	installrender "github.com/tuna-os/bluefin-cli/internal/install/render"
 	"github.com/tuna-os/bluefin-cli/internal/tui"
 	"github.com/tuna-os/bluefin-cli/internal/tui/app"
 )
@@ -35,7 +36,7 @@ var installListCmd = &cobra.Command{
 	Short: "Show the available bundles",
 	Long:  `Show all available bundles with descriptions.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		install.ListBundles()
+		fmt.Print(installrender.BundleListText(install.Bundles()))
 		return nil
 	},
 }

@@ -8,9 +8,19 @@ import (
 	"testing"
 )
 
-func TestListBundles(t *testing.T) {
-	// This should not panic or error
-	ListBundles()
+func TestBundlesListsEveryBundleInOrder(t *testing.T) {
+	got := Bundles()
+	if len(got) != len(bundles) {
+		t.Fatalf("got %d bundles, want %d", len(got), len(bundles))
+	}
+	for i, b := range got {
+		if b.Description != bundles[b.Name].Description {
+			t.Errorf("%s: description = %q", b.Name, b.Description)
+		}
+		if i > 0 && got[i-1].Name >= b.Name {
+			t.Errorf("%s listed after %s", b.Name, got[i-1].Name)
+		}
+	}
 }
 
 func TestBundleValidation(t *testing.T) {

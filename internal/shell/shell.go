@@ -1,7 +1,8 @@
 // Shell enablement, and init-script rendering and cache.
 //
-// Status reporting lives in status.go, terminal display styling and formatting
-// in display.go, and package installation next door in installers.go.
+// Status reporting lives in status.go and package installation next door in
+// installers.go. This package reports progress through internal/notice, whose
+// render package does the terminal styling.
 package shell
 
 import (
@@ -14,6 +15,7 @@ import (
 	"time"
 
 	"github.com/tuna-os/bluefin-cli/internal/motd"
+	"github.com/tuna-os/bluefin-cli/internal/notice"
 )
 
 //go:embed resources/shell.sh
@@ -33,6 +35,20 @@ var shellPowerShellScript string
 
 const shellMaker = "# bluefin-cli shell-config"
 const blingMarker = "# bluefin-cli bling"
+
+// emitToggleResult reports the outcome of a shell toggle operation.
+func emitToggleResult(shell string, enabled, changed bool) {
+	switch {
+	case enabled && changed:
+		notice.Emit(notice.Success, "Enabled shell experience for %s", shell)
+	case enabled:
+		notice.Emit(notice.Info, "%s is already enabled for %s", shell, shell)
+	case changed:
+		notice.Emit(notice.Success, "Disabled shell experience for %s", shell)
+	default:
+		notice.Emit(notice.Info, "%s is already disabled for %s", shell, shell)
+	}
+}
 
 func Toggle(shell string, enable bool) error {
 	if isPowerShellShell(shell) {
@@ -71,7 +87,7 @@ func Toggle(shell string, enable bool) error {
 			}
 			content = []byte("")
 		} else if os.IsNotExist(err) && !enable {
-			fmt.Println(FormatToggleResult(shell, false, false))
+			emitToggleResult(shell, false, false)
 			return nil
 		} else {
 			return err
@@ -88,14 +104,14 @@ func Toggle(shell string, enable bool) error {
 			return err
 		}
 		text = migrated
-		fmt.Println(infoStyle.Render(fmt.Sprintf("Removed Universal Blue bling from %s", configFile)))
+		notice.Emit(notice.Info, "Removed Universal Blue bling from %s", configFile)
 	}
 
 	hasLine := strings.Contains(text, shellMaker)
 
 	if enable {
 		if hasLine {
-			fmt.Println(FormatToggleResult(shell, true, false))
+			emitToggleResult(shell, true, false)
 			if cfg, err := LoadConfig(shell); err == nil {
 				InstallTools(shell, cfg)
 			}
@@ -126,10 +142,10 @@ func Toggle(shell string, enable bool) error {
 				return err
 			}
 		}
-		fmt.Println(FormatToggleResult(shell, true, true))
+		emitToggleResult(shell, true, true)
 	} else {
 		if !hasLine {
-			fmt.Println(FormatToggleResult(shell, false, false))
+			emitToggleResult(shell, false, false)
 			return nil
 		}
 
@@ -159,7 +175,7 @@ func Toggle(shell string, enable bool) error {
 				return err
 			}
 		}
-		fmt.Println(FormatToggleResult(shell, false, true))
+		emitToggleResult(shell, false, true)
 	}
 
 	if enable {
@@ -305,9 +321,10 @@ func initWithCache(shell string, config *Config, useCache bool, overrides map[st
 		isEnabled := config.IsEnabled(tool.Name)
 
 		if isEnabled && !isInstalled {
-			fmt.Fprintf(os.Stderr, "bluefin-cli: %s is enabled but '%s' was not found in PATH.\n", tool.Name, tool.Binary)
-			fmt.Fprintf(os.Stderr, "  - Install it: brew install %s\n", tool.GetBrewPkg())
-			fmt.Fprintf(os.Stderr, "  - Or disable it: bluefin-cli shell config\n")
+			notice.Emit(notice.Diagnostic, "%s is enabled but '%s' was not found in PATH.\n"+
+				"  - Install it: brew install %s\n"+
+				"  - Or disable it: bluefin-cli shell config",
+				tool.Name, tool.Binary, tool.GetBrewPkg())
 
 			config.SetEnabled(tool.Name, false)
 			configUpdated = true
@@ -320,7 +337,7 @@ func initWithCache(shell string, config *Config, useCache bool, overrides map[st
 			// Auto-enable if found and previously disabled
 			config.SetEnabled(tool.Name, true)
 			configUpdated = true
-			fmt.Fprintf(os.Stderr, "bluefin-cli: %s found in PATH, automatically enabling.\n", tool.Name)
+			notice.Emit(notice.Diagnostic, "%s found in PATH, automatically enabling.", tool.Name)
 
 			// If Glow is found, also enable MOTD
 			if tool.Name == "Glow" && motdNeedsGlow && !motdOverridden {
@@ -348,9 +365,9 @@ func initWithCache(shell string, config *Config, useCache bool, overrides map[st
 
 	if configUpdated && len(overrides) == 0 {
 		if err := SaveConfig(config); err != nil {
-			fmt.Fprintf(os.Stderr, "bluefin-cli: failed to save updated config: %v\n", err)
+			notice.Emit(notice.Diagnostic, "failed to save updated config: %v", err)
 		} else {
-			fmt.Fprintf(os.Stderr, "bluefin-cli: configuration synchronized with installed components.\n")
+			notice.Emit(notice.Diagnostic, "configuration synchronized with installed components.")
 		}
 	}
 

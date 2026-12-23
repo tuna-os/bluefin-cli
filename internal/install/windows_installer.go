@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"charm.land/lipgloss/v2"
+	"github.com/tuna-os/bluefin-cli/internal/notice"
 	"github.com/tuna-os/bluefin-cli/internal/wallpaper"
 )
 
@@ -64,17 +64,13 @@ func (i *WindowsInstaller) InstallWallpapers(casks []string) error {
 			successChan <- true
 		}()
 
-		// Throbber
-		frames := []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"}
-		i := 0
 	loop:
 		for {
 			select {
 			case <-done:
 				break loop
 			default:
-				fmt.Printf("\r%s %s...", infoStyle.Foreground(lipgloss.Color("13")).Render(frames[i%len(frames)]), infoStyle.Render("Installing "+normalized))
-				i++
+				notice.Emit(notice.Busy, "Installing %s", normalized)
 				time.Sleep(100 * time.Millisecond)
 			}
 		}
@@ -83,13 +79,12 @@ func (i *WindowsInstaller) InstallWallpapers(casks []string) error {
 		case err := <-errChan:
 			return fmt.Errorf("failed to install %s: %w", normalized, err)
 		case <-successChan:
-			fmt.Printf("\r\033[K") // Clear throbber line
-			fmt.Println(successStyle.Render(fmt.Sprintf("✓ Installed %s wallpapers to %s", normalized, targetDir)))
+			notice.Emit(notice.Success, "Installed %s wallpapers to %s", normalized, targetDir)
 		}
 	}
 
-	fmt.Println(infoStyle.Render("Wallpaper files downloaded without Homebrew."))
-	fmt.Println(infoStyle.Render("You can apply them from Windows Settings > Personalization > Background."))
+	notice.Emit(notice.Info, "Wallpaper files downloaded without Homebrew.")
+	notice.Emit(notice.Info, "You can apply them from Windows Settings > Personalization > Background.")
 	return nil
 }
 

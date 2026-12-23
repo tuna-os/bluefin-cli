@@ -1,11 +1,11 @@
 package shell
 
 import (
-	"fmt"
 	"os"
 	"os/exec"
 
 	"github.com/tuna-os/bluefin-cli/internal/env"
+	"github.com/tuna-os/bluefin-cli/internal/notice"
 	"github.com/tuna-os/bluefin-cli/internal/pkgmanager"
 )
 
@@ -22,7 +22,7 @@ func EnsureColdbrew() bool {
 	if _, err := exec.LookPath("apk"); err != nil {
 		return false
 	}
-	fmt.Println(infoStyle.Render("⬇️  Setting up coldbrew (rootless package manager)..."))
+	notice.Emit(notice.Download, "Setting up coldbrew (rootless package manager)...")
 	args := []string{"apk", "add", "coldbrew"}
 	if env.TerminalOwned() {
 		args = append([]string{"-n"}, args...)
@@ -32,16 +32,16 @@ func EnsureColdbrew() bool {
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 	if err := cmd.Run(); err != nil {
 		if env.TerminalOwned() {
-			fmt.Println(errorStyle.Render("Could not set up coldbrew without a password prompt; run 'sudo apk add coldbrew' once in a terminal: " + err.Error()))
+			notice.Emit(notice.Error, "Could not set up coldbrew without a password prompt; run 'sudo apk add coldbrew' once in a terminal: %s", err.Error())
 		} else {
-			fmt.Println(errorStyle.Render("Could not set up coldbrew: " + err.Error()))
+			notice.Emit(notice.Error, "Could not set up coldbrew: %s", err.Error())
 		}
 		return false
 	}
 	if _, err := exec.LookPath("coldbrew"); err != nil {
 		return false
 	}
-	fmt.Println(successStyle.Render("✓ coldbrew ready"))
+	notice.Emit(notice.Success, "coldbrew ready")
 	return true
 }
 
@@ -65,7 +65,7 @@ func alpinePackageManager() pkgmanager.AlpineManager {
 func installToolsAlpine(tools []Tool, cfg *Config) {
 	mgr := alpinePackageManager()
 	if mgr == "" {
-		fmt.Println(errorStyle.Render("Skipping tool installation: neither coldbrew nor apk found"))
+		notice.Emit(notice.Error, "Skipping tool installation: neither coldbrew nor apk found")
 		return
 	}
 	for _, tool := range tools {
@@ -76,12 +76,12 @@ func installToolsAlpine(tools []Tool, cfg *Config) {
 			continue
 		}
 		pkg := tool.GetApkPkg()
-		fmt.Println(infoStyle.Render(fmt.Sprintf("⬇️  Installing %s via %s...", pkg, mgr)))
+		notice.Emit(notice.Download, "Installing %s via %s...", pkg, mgr)
 		if err := installAlpinePkg(mgr, pkg); err != nil {
-			fmt.Println(errorStyle.Render(fmt.Sprintf("Warning: Failed to install %s: %v", pkg, err)))
+			notice.Emit(notice.Error, "Warning: Failed to install %s: %v", pkg, err)
 			continue
 		}
-		fmt.Println(successStyle.Render(fmt.Sprintf("✓ %s installed successfully!", pkg)))
+		notice.Emit(notice.Success, "%s installed successfully!", pkg)
 	}
 }
 

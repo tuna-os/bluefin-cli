@@ -10,6 +10,7 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/tuna-os/bluefin-cli/internal/notice"
 	"github.com/tuna-os/bluefin-cli/internal/pkgmanager"
 )
 
@@ -235,7 +236,7 @@ func UninstallWingetPackages(ids []string) error {
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
 		if err := cmd.Run(); err != nil {
-			fmt.Println(errorStyle.Render(fmt.Sprintf("Failed to uninstall %s: %v", id, err)))
+			notice.Emit(notice.Error, "Failed to uninstall %s: %v", id, err)
 		}
 	}
 	return nil

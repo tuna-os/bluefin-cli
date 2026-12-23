@@ -18,6 +18,7 @@ import (
 	"charm.land/huh/v2"
 	"github.com/tuna-os/bluefin-cli/internal/env"
 	"github.com/tuna-os/bluefin-cli/internal/motd"
+	"github.com/tuna-os/bluefin-cli/internal/notice"
 )
 
 func toolsForCurrentPlatform() []Tool {
@@ -74,14 +75,14 @@ func InstallTools(shell string, cfg *Config) {
 
 	// Ensure Homebrew is available
 	if err := ensureHomebrew(); err != nil {
-		fmt.Println(errorStyle.Render(fmt.Sprintf("Skipping tool installation: %v", err)))
+		notice.Emit(notice.Error, "Skipping tool installation: %v", err)
 		return
 	}
 
 	for _, tool := range tools {
 		if cfg.IsEnabled(tool.Name) {
 			if err := ensureTool(tool.Binary, tool.GetBrewPkg()); err != nil {
-				fmt.Println(errorStyle.Render(fmt.Sprintf("Warning: Failed to install %s: %v", tool.GetBrewPkg(), err)))
+				notice.Emit(notice.Error, "Warning: Failed to install %s: %v", tool.GetBrewPkg(), err)
 			}
 		}
 	}
@@ -130,7 +131,7 @@ func InstallHomebrew() error {
 		return fmt.Errorf("homebrew is not available on Windows; install shell tools with winget")
 	}
 
-	fmt.Println(infoStyle.Render("⬇️  Installing Homebrew..."))
+	notice.Emit(notice.Download, "Installing Homebrew...")
 
 	cmd := exec.Command("/bin/bash", "-c", "curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh | bash")
 	cmd.Stdout = os.Stdout
@@ -147,7 +148,7 @@ func InstallHomebrew() error {
 	if err := addBrewToPath(); err != nil {
 		return err
 	}
-	fmt.Println(successStyle.Render("✓ Homebrew installed and added to PATH for this session."))
+	notice.Emit(notice.Success, "Homebrew installed and added to PATH for this session.")
 	return nil
 }
 
@@ -179,7 +180,7 @@ func ensureHomebrew() error {
 		return fmt.Errorf("homebrew not found on Windows; install shell tools with winget")
 	}
 
-	fmt.Println(infoStyle.Render("Homebrew is missing. It is required to install enabled components."))
+	notice.Emit(notice.Info, "Homebrew is missing. It is required to install enabled components.")
 
 	// Inside a TUI runner the keyboard belongs to Bubble Tea, so a confirm here
 	// would render nowhere and wait forever (tuna-os/bluefin-cli#273). The TUI
@@ -257,14 +258,14 @@ func ensureTool(binary, pkg string) error {
 		return fmt.Errorf("brew not found")
 	}
 
-	fmt.Println(infoStyle.Render(fmt.Sprintf("⬇️  Installing %s via Homebrew...", pkg)))
+	notice.Emit(notice.Download, "Installing %s via Homebrew...", pkg)
 	cmd := exec.Command("brew", "install", pkg)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("failed to install %s: %w", pkg, err)
 	}
-	fmt.Println(successStyle.Render(fmt.Sprintf("✓ %s installed successfully!", pkg)))
+	notice.Emit(notice.Success, "%s installed successfully!", pkg)
 	return nil
 }
 

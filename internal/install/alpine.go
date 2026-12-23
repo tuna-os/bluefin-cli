@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/tuna-os/bluefin-cli/internal/notice"
 	"github.com/tuna-os/bluefin-cli/internal/pkgmanager"
 )
 
@@ -56,12 +57,12 @@ func installBundleAlpine(packages ...string) error {
 		case "brew":
 			// Brew formulae may have Alpine equivalents; try to install.
 			apkName := p.Name
-			fmt.Println(infoStyle.Render(fmt.Sprintf("⬇️  Installing %s via %s...", apkName, mgr)))
+			notice.Emit(notice.Download, "Installing %s via %s...", apkName, mgr)
 			if err := installAlpinePkg(mgr, apkName); err != nil {
-				fmt.Println(errorStyle.Render(fmt.Sprintf("  ✗ %s: not available via %s", apkName, mgr)))
+				notice.Emit(notice.ItemFailed, "%s: not available via %s", apkName, mgr)
 				failed = append(failed, apkName)
 			} else {
-				fmt.Println(successStyle.Render(fmt.Sprintf("  ✓ %s installed", apkName)))
+				notice.Emit(notice.ItemOK, "%s installed", apkName)
 				installed = append(installed, apkName)
 			}
 		case "cask":
@@ -74,16 +75,16 @@ func installBundleAlpine(packages ...string) error {
 	}
 
 	// Print summary
-	fmt.Println()
+	notice.Emit(notice.Plain, "")
 	if len(installed) > 0 {
-		fmt.Println(successStyle.Render(fmt.Sprintf("✓ Installed %d package(s): %s", len(installed), strings.Join(installed, ", "))))
+		notice.Emit(notice.Success, "Installed %d package(s): %s", len(installed), strings.Join(installed, ", "))
 	}
 	if len(skipped) > 0 {
-		fmt.Println(infoStyle.Render(fmt.Sprintf("⊘ Skipped %d package(s) (no apk equivalent): %s", len(skipped), strings.Join(skipped, ", "))))
+		notice.Emit(notice.Skipped, "Skipped %d package(s) (no apk equivalent): %s", len(skipped), strings.Join(skipped, ", "))
 	}
 	if len(failed) > 0 {
-		fmt.Println(errorStyle.Render(fmt.Sprintf("✗ %d package(s) not found in Alpine repos: %s", len(failed), strings.Join(failed, ", "))))
-		fmt.Println(infoStyle.Render("These may need to be installed manually or from source."))
+		notice.Emit(notice.Missing, "%d package(s) not found in Alpine repos: %s", len(failed), strings.Join(failed, ", "))
+		notice.Emit(notice.Info, "These may need to be installed manually or from source.")
 	}
 
 	if len(installed) == 0 && len(skipped) > 0 {

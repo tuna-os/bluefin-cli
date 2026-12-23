@@ -17,34 +17,35 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/tuna-os/bluefin-cli/internal/notice"
 	"github.com/tuna-os/bluefin-cli/internal/pkgmanager"
 )
 
 func installToolsWindows(cfg *Config) {
 	if err := ensurePowerShellModules(); err != nil {
-		fmt.Println(errorStyle.Render(fmt.Sprintf("Warning: Failed to ensure PowerShell modules: %v", err)))
+		notice.Emit(notice.Error, "Warning: Failed to ensure PowerShell modules: %v", err)
 	}
 
 	if pkgmanager.DetectWinget() == "" {
-		fmt.Println(errorStyle.Render("Skipping tool installation: winget not found"))
+		notice.Emit(notice.Error, "Skipping tool installation: winget not found")
 		return
 	}
 
-	fmt.Println(infoStyle.Render("Installing enabled components using winget."))
+	notice.Emit(notice.Info, "Installing enabled components using winget.")
 
 	tools := ToolsForShell("powershell")
 
 	for _, tool := range tools {
 		if strings.EqualFold(tool.Name, "Gsudo") && cfg.IsEnabled(tool.Name) {
 			if err := ensureWindowsTool(tool.Binary, tool.Pkg); err != nil {
-				fmt.Println(errorStyle.Render(fmt.Sprintf("Warning: Failed to install %s: %v", tool.Pkg, err)))
+				notice.Emit(notice.Error, "Warning: Failed to install %s: %v", tool.Pkg, err)
 			}
 			break
 		}
 	}
 
 	if err := pkgmanager.PrimeGsudoCache(); err != nil {
-		fmt.Println(infoStyle.Render("Proceeding without gsudo elevation cache: " + err.Error()))
+		notice.Emit(notice.Info, "Proceeding without gsudo elevation cache: %s", err.Error())
 	}
 
 	for _, tool := range tools {
@@ -54,14 +55,14 @@ func installToolsWindows(cfg *Config) {
 
 		if cfg.IsEnabled(tool.Name) {
 			if err := ensureWindowsTool(tool.Binary, tool.Pkg); err != nil {
-				fmt.Println(errorStyle.Render(fmt.Sprintf("Warning: Failed to install %s: %v", tool.Pkg, err)))
+				notice.Emit(notice.Error, "Warning: Failed to install %s: %v", tool.Pkg, err)
 			}
 		}
 	}
 
 	if cfg.IsEnabled("Motd") {
 		if err := ensureWindowsTool("glow", "charmbracelet.glow"); err != nil {
-			fmt.Println(errorStyle.Render(fmt.Sprintf("Warning: Failed to install glow: %v", err)))
+			notice.Emit(notice.Error, "Warning: Failed to install glow: %v", err)
 		}
 	}
 }
@@ -97,7 +98,7 @@ func ensurePowerShellModule(moduleName string) error {
 		return nil
 	}
 
-	fmt.Println(infoStyle.Render(fmt.Sprintf("⬇️  Installing PowerShell module %s...", moduleName)))
+	notice.Emit(notice.Download, "Installing PowerShell module %s...", moduleName)
 	installScript := fmt.Sprintf("%s; $ErrorActionPreference='Stop'; Import-Module PackageManagement -ErrorAction Stop; Import-Module PowerShellGet -ErrorAction Stop; if (-not (Get-PackageProvider -Name NuGet -ListAvailable -ErrorAction SilentlyContinue)) { Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Scope CurrentUser -Force | Out-Null }; Set-PSRepository -Name PSGallery -InstallationPolicy Trusted -ErrorAction SilentlyContinue; Install-Module -Name '%s' -Scope CurrentUser -Repository PSGallery -Force -AllowClobber", modulePathReset, moduleName)
 	install := exec.Command(powerShellExe, "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", installScript)
 	install.Stdout = os.Stdout
@@ -111,7 +112,7 @@ func ensurePowerShellModule(moduleName string) error {
 		return fmt.Errorf("module %s install completed but module is still not discoverable", moduleName)
 	}
 
-	fmt.Println(successStyle.Render(fmt.Sprintf("✓ PowerShell module %s installed", moduleName)))
+	notice.Emit(notice.Success, "PowerShell module %s installed", moduleName)
 	return nil
 }
 
@@ -145,12 +146,12 @@ func ensureWindowsTool(binary, pkg string) error {
 		seen[candidate] = true
 
 		if err := pkgmanager.InstallWinget(candidate); err == nil {
-			fmt.Println(successStyle.Render(fmt.Sprintf("✓ %s installed via winget", pkg)))
+			notice.Emit(notice.Success, "%s installed via winget", pkg)
 			return nil
 		}
 
 		if _, err := exec.LookPath(binary); err == nil {
-			fmt.Println(successStyle.Render(fmt.Sprintf("✓ %s is already available", pkg)))
+			notice.Emit(notice.Success, "%s is already available", pkg)
 			return nil
 		}
 	}
@@ -209,7 +210,7 @@ func ensurePSFileIcons() error {
 	}
 
 	if updated {
-		fmt.Println(successStyle.Render("✓ PSFileIcons module installed"))
+		notice.Emit(notice.Success, "PSFileIcons module installed")
 	}
 	return nil
 }

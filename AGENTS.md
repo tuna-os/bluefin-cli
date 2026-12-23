@@ -32,6 +32,9 @@ The repository produces two binaries from the same source:
   also rewrites `resources/PROVENANCE.json`. That manifest pins each embedded
   file to an upstream commit and a digest, and `provenance_test.go` fails if the
   tree and the manifest disagree -- so do not hand-edit an embedded resource.
+- `internal/shell/` and `internal/install/` do not print or style output. Report
+  progress with `notice.Emit`; `internal/notice/render` formats it and
+  `cmd/root.go` connects the two. `presentation_gate_test.go` enforces this.
 - `internal/tui/app/` implements the persistent screen stack, shared header and
   footer, command palette, and runners for external or streaming operations.
   Each command or menu module registers its own palette actions; `cmd/menu.go`
