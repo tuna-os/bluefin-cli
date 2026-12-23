@@ -62,7 +62,7 @@ this split.
 | `tui` and `tui/theme` | Shared styles and theme definitions for the TUI. |
 | `shell` | Shell experience for Bash, Zsh, Fish, ash, Nushell, and PowerShell: enabling and disabling, rendering the init script, status, and uninstall. |
 | `install` | Packages, bundles, Brewfiles, and wallpaper collections. Embeds Brewfiles and wallpaper metadata from `install/resources/`. |
-| `pkgmanager` | Package manager selection on Alpine-family hosts (coldbrew, then apk). |
+| `pkgmanager` | Package manager adapters: selection on Alpine-family hosts (coldbrew, then apk), and winget on Windows. |
 | `config` | Persisted configuration file. |
 | `env` | Config directory lookup and terminal environment detection. |
 | `profile` | Portable profiles: export, import, diff, and gist sync. |
