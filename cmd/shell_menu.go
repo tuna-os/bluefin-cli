@@ -168,3 +168,61 @@ func componentsFormScreen() app.Screen {
 		)
 	})
 }
+
+func shellsFormScreen() app.Screen {
+	var installed []string
+	var selected []string
+	initial := map[string]bool{}
+
+	build := func() *huh.Form {
+		installed = shell.GetInstalledShells()
+		status := shell.CheckStatus()
+		selected = selected[:0]
+		options := make([]huh.Option[string], 0, len(installed))
+		for _, sh := range installed {
+			initial[sh] = status[sh]
+			if status[sh] {
+				selected = append(selected, sh)
+			}
+			options = append(options, huh.NewOption(sh, sh))
+		}
+		return huh.NewForm(huh.NewGroup(
+			huh.NewMultiSelect[string]().
+				Title("Manage other shells").
+				Description("Selected = enabled. Space toggles, enter applies.").
+				Options(options...).
+				Value(&selected),
+		)).WithTheme(tui.AppTheme).WithKeyMap(tui.MenuKeyMap())
+	}
+
+	return app.NewForm("Other Shells", build, func(aborted bool) tea.Cmd {
+		if aborted {
+			return nil
+		}
+		want := map[string]bool{}
+		for _, sh := range selected {
+			want[sh] = true
+		}
+		changed := 0
+		for _, sh := range installed {
+			if want[sh] != initial[sh] {
+				changed++
+			}
+		}
+		if changed == 0 {
+			return app.Toast("No changes.", false)
+		}
+		shells := append([]string(nil), installed...)
+		return app.Push(app.NewRunner("Applying", func() error {
+			for _, sh := range shells {
+				if want[sh] != initial[sh] {
+					fmt.Printf("%s -> %v\n", sh, want[sh])
+					if err := shell.Toggle(sh, want[sh]); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		}))
+	})
+}

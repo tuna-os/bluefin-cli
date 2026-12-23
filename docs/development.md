@@ -30,15 +30,18 @@ Each file registers a Cobra command on the root command in `cmd/root.go`
 (for example `doctor.go`, `install.go`, `shell.go`, `profile.go`, `update.go`).
 Keep argument parse and wiring code here. Put reusable behavior in `internal/`.
 
-The `menu*.go`, `shell_menu.go`, and `install_menu.go` files assemble the
-interactive menu:
+The `menu*.go` and `*_menu.go` files assemble the interactive menu:
 
 - `menu.go` defines the `menu` command, starts the TUI with `app.Run`, and
   runs the background update check.
 - `menu_model.go` describes the main menu as data (items, icons, descriptions).
 - `menu_router.go` maps a selected menu value to a handler.
-- `menu_native.go` holds in-shell flows: forms, text views, and runner screens
-  that capture command output.
+- `<feature>_menu.go` files (`shell_menu.go`, `install_menu.go`, `motd_menu.go`,
+  `wallpaper_menu.go`, `fonts_menu.go`, `starship_menu.go`, `advanced_menu.go`)
+  hold each feature's in-shell flows: menus, forms, and runner screens that
+  capture command output.
+- `menu_native.go` holds the small remaining screens: the doctor runner and the
+  game.
 - `menu_vanilla.go`, `menu_extra.go`, and `menu_extra_actions.go` hold the
   parts that differ between builds.
 
