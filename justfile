@@ -286,6 +286,10 @@ mod-info: build-container
         bluefin-cli-dev \
         go version
 
+# Mutation test internal/profile; fails if any mutant survives
+mutation:
+    ./scripts/mutation.sh ./internal/profile
+
 # Run the end-to-end TUI smoke test in tmux (drives real keys, asserts screens)
 tui-smoke:
     go build -tags extra -o tmp/bfc-smoke .
