@@ -26,8 +26,8 @@ type Profile struct {
 
 // reconciledShells are the shells import will reconcile exactly on this
 // platform (Windows manages the PowerShell profile instead of rc files).
-func reconciledShells() []string {
-	if runtime.GOOS == "windows" {
+func reconciledShells(goos string) []string {
+	if goos == "windows" {
 		return []string{"powershell"}
 	}
 	return []string{"bash", "zsh", "fish"}
@@ -59,6 +59,8 @@ func Export(currentShell string) (*Profile, error) {
 // Save writes the profile as indented JSON; path "-" writes to stdout.
 func (p *Profile) Save(path string) error {
 	data, err := p.Marshal()
+	// Unreachable: a Profile holds only JSON-safe types.
+	// mutator-disable-next-line branch/if
 	if err != nil {
 		return err
 	}
@@ -72,6 +74,8 @@ func (p *Profile) Save(path string) error {
 // Marshal returns the canonical portable profile document.
 func (p *Profile) Marshal() ([]byte, error) {
 	data, err := json.MarshalIndent(p, "", "  ")
+	// Unreachable, as in Save.
+	// mutator-disable-next-line branch/if
 	if err != nil {
 		return nil, err
 	}
@@ -128,7 +132,7 @@ func (p *Profile) Apply() error {
 		want[sh] = true
 	}
 	current := shell.CheckStatus()
-	for _, sh := range reconciledShells() {
+	for _, sh := range reconciledShells(runtime.GOOS) {
 		if current[sh] == want[sh] {
 			continue
 		}

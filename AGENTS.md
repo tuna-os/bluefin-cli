@@ -56,6 +56,7 @@ just build                    # build standard and plus binaries
 go test ./...                 # run the local test suite
 go test -tags extra -race ./... # exercise the CI build tag with race checks
 just test                     # run the containerized integration suite
+just mutation                 # mutation test internal/profile (no survivors)
 go build -tags extra -o bluefin-cli .
 ./bluefin-cli docs --dest ./docs/commands
 ```

@@ -13,6 +13,9 @@ import (
 
 const gistFilename = "bluefin-profile.json"
 
+// writeFile is a seam for testing the cleanup after a failed write.
+var writeFile = os.WriteFile
+
 // SyncClient is the transport boundary used by profile synchronization.
 // Implementations exchange profile documents without deciding when they are
 // applied or where the remote identifier is persisted.
@@ -42,6 +45,8 @@ func NewSync(client SyncClient, store SyncIDStore) *Sync {
 
 func (s *Sync) Push(p *Profile) (string, error) {
 	data, err := p.Marshal()
+	// Unreachable: a Profile holds only JSON-safe types.
+	// mutator-disable-next-line branch/if
 	if err != nil {
 		return "", err
 	}
@@ -150,7 +155,7 @@ func writeGistFile(data []byte) (string, func(), error) {
 	}
 	cleanup := func() { _ = os.RemoveAll(dir) }
 	filename := filepath.Join(dir, gistFilename)
-	if err := os.WriteFile(filename, data, 0o600); err != nil {
+	if err := writeFile(filename, data, 0o600); err != nil {
 		cleanup()
 		return "", nil, err
 	}
