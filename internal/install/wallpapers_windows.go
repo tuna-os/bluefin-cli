@@ -107,10 +107,25 @@ func extractZip(data []byte, targetDir string) error {
 	return nil
 }
 
+// archiveEntryPath maps an archive entry name to a path under targetDir. root
+// reports that the entry names targetDir itself ("./" or "."), which already
+// exists and needs no extraction. ok is false if the entry would escape it.
+func archiveEntryPath(targetDir, name string) (dest string, root, ok bool) {
+	dest = filepath.Join(targetDir, filepath.FromSlash(name))
+	rel, err := filepath.Rel(targetDir, dest)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(os.PathSeparator)) {
+		return "", false, false
+	}
+	return dest, rel == ".", true
+}
+
 func extractZipEntry(f *zip.File, targetDir string) error {
-	dest := filepath.Join(targetDir, filepath.FromSlash(f.Name))
-	if !strings.HasPrefix(dest, filepath.Clean(targetDir)+string(os.PathSeparator)) {
+	dest, root, ok := archiveEntryPath(targetDir, f.Name)
+	if !ok {
 		return fmt.Errorf("zip entry %q would escape target directory", f.Name)
+	}
+	if root {
+		return nil
 	}
 	if f.FileInfo().IsDir() {
 		return os.MkdirAll(dest, 0755)
@@ -148,9 +163,12 @@ func extractTarGz(data []byte, targetDir string) error {
 		if err != nil {
 			return fmt.Errorf("failed to read tar: %w", err)
 		}
-		dest := filepath.Join(targetDir, filepath.FromSlash(hdr.Name))
-		if !strings.HasPrefix(dest, filepath.Clean(targetDir)+string(os.PathSeparator)) {
+		dest, root, ok := archiveEntryPath(targetDir, hdr.Name)
+		if !ok {
 			return fmt.Errorf("tar entry %q would escape target directory", hdr.Name)
+		}
+		if root {
+			continue
 		}
 		switch hdr.Typeflag {
 		case tar.TypeDir:
