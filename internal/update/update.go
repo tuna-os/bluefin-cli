@@ -14,6 +14,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -32,6 +33,9 @@ const repo = "tuna-os/bluefin-cli"
 
 // maxDownloadSize caps release archive downloads (largest archive is ~10MB).
 const maxDownloadSize = 200 << 20
+
+// maxBinarySize caps the decompressed binary; a variable so tests can lower it.
+var maxBinarySize int64 = maxDownloadSize
 
 // InstallMethod describes how the running binary was installed.
 type InstallMethod string
@@ -292,7 +296,7 @@ func extractBinary(archive []byte, ext, binName string) ([]byte, error) {
 					return nil, err
 				}
 				defer func() { _ = rc.Close() }()
-				return io.ReadAll(io.LimitReader(rc, maxDownloadSize))
+				return readBinary(rc)
 			}
 		}
 		return nil, fmt.Errorf("%s not found in update archive", target)
@@ -313,8 +317,22 @@ func extractBinary(archive []byte, ext, binName string) ([]byte, error) {
 			return nil, fmt.Errorf("reading update archive: %w", err)
 		}
 		if hdr.Typeflag == tar.TypeReg && filepath.Base(hdr.Name) == target {
-			return io.ReadAll(io.LimitReader(tr, maxDownloadSize))
+			return readBinary(tr)
 		}
 	}
 	return nil, fmt.Errorf("%s not found in update archive", target)
+}
+
+// readBinary reads an archive entry, failing rather than truncating one that is
+// larger than maxBinarySize.
+func readBinary(r io.Reader) ([]byte, error) {
+	// One byte past the cap tells an oversized entry from one that just fits.
+	data, err := io.ReadAll(io.LimitReader(r, maxBinarySize+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(data)) > maxBinarySize {
+		return nil, errors.New("binary in update archive exceeds size limit")
+	}
+	return data, nil
 }
