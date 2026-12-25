@@ -169,3 +169,37 @@ func TestExtractBinary_TarSkipsDirectoryEntries(t *testing.T) {
 		t.Errorf("got %q, want the real file (directory entry skipped)", got)
 	}
 }
+
+func TestExtractBinary_SizeLimit(t *testing.T) {
+	const limit = 16
+	orig := maxBinarySize
+	maxBinarySize = limit
+	t.Cleanup(func() { maxBinarySize = orig })
+
+	formats := []struct {
+		ext, name string
+		fixture   func(*testing.T, map[string]string) []byte
+	}{
+		{"zip", "app.exe", zipFixture},
+		{"tar.gz", "app", targzFixture},
+	}
+	for _, f := range formats {
+		t.Run(f.ext+"/at limit", func(t *testing.T) {
+			want := strings.Repeat("x", limit)
+			got, err := extractBinary(f.fixture(t, map[string]string{f.name: want}), f.ext, "app")
+			if err != nil {
+				t.Fatalf("extractBinary: %v", err)
+			}
+			if string(got) != want {
+				t.Errorf("got %d bytes, want %d", len(got), limit)
+			}
+		})
+		t.Run(f.ext+"/over limit", func(t *testing.T) {
+			content := strings.Repeat("x", limit+1)
+			got, err := extractBinary(f.fixture(t, map[string]string{f.name: content}), f.ext, "app")
+			if err == nil || !strings.Contains(err.Error(), "exceeds size limit") {
+				t.Fatalf("got %d bytes, err = %v, want size-limit error", len(got), err)
+			}
+		})
+	}
+}
