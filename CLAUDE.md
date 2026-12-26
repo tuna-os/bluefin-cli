@@ -11,7 +11,7 @@ go build ./...                    # vanilla variant
 go build -tags extra ./...        # plus variant (wallpapers, fonts, sunset…)
 go test -tags extra ./...         # cmd tests REQUIRE -tags extra
 go build -tags extra -o bluefin-cli .   # integration tests exec ./bluefin-cli from repo root
-scripts/tui-smoke.sh <binary>     # tmux end-to-end suite (15 assertions; runs in CI)
+scripts/tui-smoke.sh <binary>     # tmux end-to-end suite (14 assertions + a quit check; runs in CI)
 ```
 
 - Both build variants must compile before committing; CI gates on tests,
