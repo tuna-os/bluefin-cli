@@ -34,15 +34,19 @@ func HomeBrewfile() string {
 var PackageKinds = []string{"brew", "cask", "winget", "scoop", "choco"}
 
 // validatePackageName rejects names that cannot be written safely inside the
-// double-quoted Brewfile entry: empty or blank names, quotes, backslashes and
-// control characters (which include CR and LF and would start a new entry).
+// double-quoted Brewfile entry. A Brewfile is evaluated as Ruby, so it rejects:
+//   - empty or whitespace-only names;
+//   - '"' and '\', which end or escape the string;
+//   - control characters, which include CR and LF and would start a new entry;
+//   - '#', which starts Ruby interpolation (#{...}, #$var, #@var) and would run
+//     code when the file is installed. No package id contains it.
 func validatePackageName(name string) error {
 	if strings.TrimSpace(name) == "" {
 		return fmt.Errorf("package name must not be empty")
 	}
 	for _, r := range name {
-		if r == '"' || r == '\\' || unicode.IsControl(r) {
-			return fmt.Errorf("invalid package name %q: must not contain quotes, backslashes or control characters", name)
+		if r == '"' || r == '\\' || r == '#' || unicode.IsControl(r) {
+			return fmt.Errorf("invalid package name %q: must not contain quotes, backslashes, '#' or control characters", name)
 		}
 	}
 	return nil

@@ -39,6 +39,12 @@ func TestAddToBrewfile_RejectsInvalidName(t *testing.T) {
 		"del":        "a\x7fb",
 		"empty":      "",
 		"whitespace": "  \t ",
+		// A Brewfile is Ruby: inside a double-quoted string these run code.
+		"interp-code":  "a#{system(%q(id))}",
+		"interp-gvar":  "a#$HOME",
+		"interp-ivar":  "a#@x",
+		"interp-plain": "#{1}",
+		"hash-only":    "a#b",
 	}
 	for label, name := range names {
 		t.Run(label+"/absent", func(t *testing.T) {
