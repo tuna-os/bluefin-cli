@@ -92,12 +92,9 @@ func RemoveFromBrewfile(path string, names []string) error {
 	var out []string
 	removed := 0
 	for _, line := range strings.Split(string(data), "\n") {
-		t := strings.TrimSpace(line)
-		if strings.HasPrefix(t, "brew ") || strings.HasPrefix(t, "cask ") {
-			if name := extractQuotedName(t); name != "" && drop[name] {
-				removed++
-				continue
-			}
+		if pkg, ok := parseBrewfileLine(line); ok && drop[pkg.ID] {
+			removed++
+			continue
 		}
 		out = append(out, line)
 	}

@@ -185,3 +185,37 @@ func TestHomeBrewfile(t *testing.T) {
 		t.Errorf("HomeBrewfile() = %q, want existing .Brewfile %q", got, dot)
 	}
 }
+
+func TestRemoveFromBrewfile_RemovesEveryKind(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "Brewfile")
+	if err := os.WriteFile(path, []byte("tap \"foo/bar\"\n# keep me\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, kind := range PackageKinds {
+		name := "Foo." + kind
+		names = append(names, name)
+		if err := AddToBrewfile(path, name, kind); err != nil {
+			t.Fatalf("AddToBrewfile(%s): %v", kind, err)
+		}
+	}
+
+	if err := RemoveFromBrewfile(path, names); err != nil {
+		t.Fatalf("RemoveFromBrewfile: %v", err)
+	}
+	data, _ := os.ReadFile(path)
+	got := string(data)
+	for _, kind := range PackageKinds {
+		if strings.Contains(got, "Foo."+kind) {
+			t.Errorf("%s entry should have been removed: %q", kind, got)
+		}
+	}
+	for _, want := range []string{"tap \"foo/bar\"", "# keep me"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("line %q should remain: %q", want, got)
+		}
+	}
+	if pkgs, err := GetBrewfilePackages(path); err != nil || len(pkgs) != 0 {
+		t.Errorf("GetBrewfilePackages = %v, %v; want no packages", pkgs, err)
+	}
+}
