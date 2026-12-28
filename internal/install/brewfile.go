@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"unicode"
 
 	"github.com/tuna-os/bluefin-cli/internal/notice"
 )
@@ -32,6 +33,21 @@ func HomeBrewfile() string {
 // unix, the three Windows managers on Windows. One file, whole machine.
 var PackageKinds = []string{"brew", "cask", "winget", "scoop", "choco"}
 
+// validatePackageName rejects names that cannot be written safely inside the
+// double-quoted Brewfile entry: empty or blank names, quotes, backslashes and
+// control characters (which include CR and LF and would start a new entry).
+func validatePackageName(name string) error {
+	if strings.TrimSpace(name) == "" {
+		return fmt.Errorf("package name must not be empty")
+	}
+	for _, r := range name {
+		if r == '"' || r == '\\' || unicode.IsControl(r) {
+			return fmt.Errorf("invalid package name %q: must not contain quotes, backslashes or control characters", name)
+		}
+	}
+	return nil
+}
+
 // AddToBrewfile appends a package entry (idempotent; creates the file).
 func AddToBrewfile(path, name, kind string) error {
 	valid := false
@@ -40,6 +56,9 @@ func AddToBrewfile(path, name, kind string) error {
 	}
 	if !valid {
 		return fmt.Errorf("kind must be one of %s, got %q", strings.Join(PackageKinds, "/"), kind)
+	}
+	if err := validatePackageName(name); err != nil {
+		return err
 	}
 	for _, p := range mustParse(path) {
 		if p.ID == name {
