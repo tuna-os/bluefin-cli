@@ -27,6 +27,55 @@ func TestAddToBrewfile_RejectsInvalidKind(t *testing.T) {
 	}
 }
 
+func TestAddToBrewfile_RejectsInvalidName(t *testing.T) {
+	names := map[string]string{
+		"injection":  "x\"\nbrew \"evil",
+		"quote":      "a\"b",
+		"newline":    "a\nb",
+		"carriage":   "a\rb",
+		"backslash":  "a\\b",
+		"tab":        "a\tb",
+		"nul":        "a\x00b",
+		"del":        "a\x7fb",
+		"empty":      "",
+		"whitespace": "  \t ",
+		// A Brewfile is Ruby: inside a double-quoted string these run code.
+		"interp-code":  "a#{system(%q(id))}",
+		"interp-gvar":  "a#$HOME",
+		"interp-ivar":  "a#@x",
+		"interp-plain": "#{1}",
+		"hash-only":    "a#b",
+	}
+	for label, name := range names {
+		t.Run(label+"/absent", func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "Brewfile")
+			if err := AddToBrewfile(path, name, "brew"); err == nil {
+				t.Fatalf("AddToBrewfile(%q) expected error", name)
+			}
+			if _, err := os.Stat(path); !os.IsNotExist(err) {
+				t.Errorf("invalid name created the Brewfile (stat err: %v)", err)
+			}
+		})
+		t.Run(label+"/unchanged", func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "Brewfile")
+			const before = "brew \"git\"\n"
+			if err := os.WriteFile(path, []byte(before), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if err := AddToBrewfile(path, name, "brew"); err == nil {
+				t.Fatalf("AddToBrewfile(%q) expected error", name)
+			}
+			got, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(got) != before {
+				t.Errorf("invalid name modified the Brewfile: %q", got)
+			}
+		})
+	}
+}
+
 func TestAddToBrewfile_AppendsAndIsIdempotent(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "Brewfile")
 
