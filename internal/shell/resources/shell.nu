@@ -70,8 +70,10 @@ if ($env.BLUEFIN_SKIP_AUTOLOAD_REFRESH? | default "0") != "1" {
     }
 }
 
-# Greet once per terminal; see BLUEFIN_MOTD_SHOWN in shell.sh
-if $env.BLUEFIN_SHELL_ENABLE_MOTD == "1" and ($env.BLUEFIN_MOTD_SHOWN? | is-empty) and (which bluefin-cli | is-not-empty) {
+# Greet once per terminal; see BLUEFIN_MOTD_SHOWN and UWELCOME_SHOWN in
+# shell.sh. As there, only an interactive shell writing to a terminal greets.
+if $env.BLUEFIN_SHELL_ENABLE_MOTD == "1" and ($env.BLUEFIN_MOTD_SHOWN? | is-empty) and ($env.UWELCOME_SHOWN? | is-empty) and $nu.is-interactive and (is-terminal --stdout) and (which bluefin-cli | is-not-empty) {
     $env.BLUEFIN_MOTD_SHOWN = "1"
-    bluefin-cli motd show
+    $env.UWELCOME_SHOWN = "1"
+    bluefin-cli motd show --if-enabled
 }
