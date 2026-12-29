@@ -139,7 +139,7 @@ func (s *RunnerScreen) Update(msg tea.Msg) (Screen, tea.Cmd) {
 			s.scroll = 1 << 30
 		case "esc":
 			if s.onDone != nil {
-				return s, tea.Sequence(s.onDone(), Pop())
+				return s, tea.Sequence(Pop(), s.onDone())
 			}
 		}
 		return s, nil
