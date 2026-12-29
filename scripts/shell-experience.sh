@@ -409,18 +409,22 @@ test_greeting_needs_tty() {
       bash) arg=bash; sh_bin="bash --norc --noprofile -i -c" ;;
       zsh)  arg=zsh;  sh_bin="zsh -f -i -c" ;;
       fish) arg=fish; sh_bin="fish --no-config -i -c" ;;
+      nu)   arg=nu;   sh_bin="nu --no-config-file -i -c" ;;
       *) return ;;
     esac
     stub=$SANDBOX/greet-stub
     mkdir -p "$stub"
     printf '#!/bin/sh\n[ "$1" = motd ] && echo GREETED\nexit 0\n' >"$stub/bluefin-cli"
     chmod +x "$stub/bluefin-cli"
-    $BIN init "$arg" >"$SANDBOX/init.$arg" 2>/dev/null
-    if [ "$sh_name" = fish ]; then
-        load="source $SANDBOX/init.$arg"
-    else
-        load=". $SANDBOX/init.$arg"
-    fi
+    # The preamble writes the MOTD setting over anything in the environment,
+    # and turns it off on a machine without the MOTD's tools, so switch it on
+    # in the generated script or the check proves nothing.
+    $BIN init "$arg" 2>/dev/null |
+        sed '/^\(export \|set -gx \|\$env\.\)BLUEFIN_SHELL_ENABLE_MOTD[ =]/s/0/1/' >"$SANDBOX/init.$arg"
+    case "$sh_name" in
+      fish|nu) load="source $SANDBOX/init.$arg" ;;
+      *)       load=". $SANDBOX/init.$arg" ;;
+    esac
     out=$(HOME=$SANDBOX PATH=$stub:$PATH BLUEFIN_SHELL_ENABLE_MOTD=1 env -u BLUEFIN_MOTD_SHOWN -u UWELCOME_SHOWN \
         $sh_bin "$load; true" 2>/dev/null </dev/null)
     case "$out" in
