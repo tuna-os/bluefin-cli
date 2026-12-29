@@ -109,7 +109,7 @@ func Show() error {
 
 	// Render with glow if available
 	if glowPath, err := exec.LookPath("glow"); err == nil {
-		cmd := exec.Command(glowPath, "-s", "dark", "-w", "80", "-")
+		cmd := exec.Command(glowPath, "-s", glowStyle(), "-w", "80", "-")
 		cmd.Stdin = strings.NewReader(content)
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
@@ -121,6 +121,20 @@ func Show() error {
 	// Fallback to plain text
 	fmt.Println(content)
 	return nil
+}
+
+// glowStyle is the glow style for the theme in motd.json. "slate", the
+// default theme, is not a style glow knows, so it renders as "dark".
+func glowStyle() string {
+	config, err := loadConfig()
+	if err != nil {
+		config = DefaultConfig()
+	}
+	switch config.DefaultTheme {
+	case "", "slate":
+		return "dark"
+	}
+	return config.DefaultTheme
 }
 
 // Render returns the MOTD as Markdown: the first template that exists and

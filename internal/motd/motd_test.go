@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -94,6 +95,57 @@ func TestShow(t *testing.T) {
 		if !strings.Contains(strippedOutput, s) {
 			t.Errorf("Expected output to contain %q, got:\n%s", s, strippedOutput)
 		}
+	}
+}
+
+func TestShowGlowStyle(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the stub glow is a shell script")
+	}
+
+	tests := []struct {
+		name  string
+		theme string // passed to SetTheme; "-" leaves motd.json absent
+		want  string
+	}{
+		{name: "no motd.json", theme: "-", want: "dark"},
+		{name: "empty theme", theme: "", want: "dark"},
+		// slate is our default's name, not a glow style.
+		{name: "slate", theme: "slate", want: "dark"},
+		{name: "light", theme: "light", want: "light"},
+		{name: "dracula", theme: "dracula", want: "dracula"},
+		{name: "pink", theme: "pink", want: "pink"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("HOME", t.TempDir())
+			t.Setenv("HOMEBREW_PREFIX", "")
+			// Only the stub is on PATH, so no uwelcome takes over.
+			bin := t.TempDir()
+			t.Setenv("PATH", bin)
+			log := filepath.Join(bin, "args")
+			script := "#!/bin/sh\necho \"$1 $2\" >'" + log + "'\n"
+			if err := os.WriteFile(filepath.Join(bin, "glow"), []byte(script), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if tt.theme != "-" {
+				if err := SetTheme(tt.theme); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			if err := Show(); err != nil {
+				t.Fatal(err)
+			}
+
+			got, err := os.ReadFile(log)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if want := "-s " + tt.want + "\n"; string(got) != want {
+				t.Errorf("glow args = %q, want %q", got, want)
+			}
+		})
 	}
 }
 
