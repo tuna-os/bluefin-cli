@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -216,5 +217,44 @@ func TestRunnerHoldsTerminalDuringTask(t *testing.T) {
 	}
 	if env.TerminalOwned() {
 		t.Error("the runner did not release the terminal when the task finished")
+	}
+}
+
+// drainCmd executes cmd and feeds what it produces into the model, in order.
+// tea.Sequence yields an unexported []tea.Cmd, hence the reflection.
+func drainCmd(m tea.Model, cmd tea.Cmd) tea.Model {
+	if cmd == nil {
+		return m
+	}
+	msg := cmd()
+	if v := reflect.ValueOf(msg); v.Kind() == reflect.Slice && v.Type().Elem() == reflect.TypeOf(tea.Cmd(nil)) {
+		for i := range v.Len() {
+			m = drainCmd(m, v.Index(i).Interface().(tea.Cmd))
+		}
+		return m
+	}
+	// Commands returned by Update (screen Init and the like) are not followed.
+	m, _ = m.Update(msg)
+	return m
+}
+
+func TestRunnerWithPostEscShowsChainedScreen(t *testing.T) {
+	root := NewText("root", func(int) (string, error) { return "", nil })
+	next := NewText("next", func(int) (string, error) { return "", nil })
+	r := NewRunnerWithPost("test", func() error { return nil }, func() tea.Cmd { return Push(next) })
+
+	var m tea.Model = New(root)
+	m, _ = m.Update(PushMsg{Screen: r})
+	driveRunner(t, r)
+
+	m, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+	m = drainCmd(m, cmd)
+
+	got := m.(Model)
+	if got.top() != Screen(next) {
+		t.Fatalf("top screen = %q, want %q", got.top().Title(), next.Title())
+	}
+	if len(got.stack) != 2 || got.stack[0] != Screen(root) {
+		t.Errorf("stack should be root then next, got %d screens", len(got.stack))
 	}
 }
