@@ -45,16 +45,26 @@ func resolveWindowsExecutable(name string) string {
 }
 
 // WingetInstalled reports whether the package with exactly this id is
-// installed.
+// installed from the winget source.
 func WingetInstalled(id string) bool {
-	ids, err := listWinget("--id", id, "--exact")
+	return wingetListed(id, "--source", "winget")
+}
+
+// WingetInstalledAnySource is WingetInstalled for every configured source, so
+// it also finds Microsoft Store packages.
+func WingetInstalledAnySource(id string) bool {
+	return wingetListed(id)
+}
+
+func wingetListed(id string, source ...string) bool {
+	ids, err := listWinget(append([]string{"--id", id, "--exact"}, source...)...)
 	return err == nil && ids[strings.ToLower(id)]
 }
 
 // InstalledWingetIDs returns the lowercased ids of all installed winget
 // packages from a single `winget list` call.
 func InstalledWingetIDs() (map[string]bool, error) {
-	return listWinget()
+	return listWinget("--source", "winget")
 }
 
 func listWinget(filter ...string) (map[string]bool, error) {
@@ -64,7 +74,7 @@ func listWinget(filter ...string) (map[string]bool, error) {
 	}
 
 	args := append([]string{"list"}, filter...)
-	args = append(args, "--source", "winget", "--accept-source-agreements")
+	args = append(args, "--accept-source-agreements")
 	out, err := wingetOutput(winget, args...)
 	if err != nil {
 		return nil, fmt.Errorf("winget list: %w", err)

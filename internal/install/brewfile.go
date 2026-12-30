@@ -2,6 +2,7 @@ package install
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -11,6 +12,7 @@ import (
 	"unicode"
 
 	"github.com/tuna-os/bluefin-cli/internal/notice"
+	"github.com/tuna-os/bluefin-cli/internal/pkgmanager"
 )
 
 // HomeBrewfile returns the user's Brewfile path, preferring an existing
@@ -211,7 +213,8 @@ func dumpWindows(path string) error {
 // InstallBrewfileAll installs everything in the Brewfile: brew/cask lines
 // go through `brew bundle` in one shot; winget/scoop/choco entries are
 // installed per package with their manager (skipped with a note when the
-// manager is absent).
+// manager is absent). A failed package does not stop the others; the returned
+// error names every one that failed.
 func InstallBrewfileAll(path string) error {
 	pkgs, err := GetBrewfilePackages(path)
 	if err != nil {
@@ -239,8 +242,11 @@ func InstallBrewfileAll(path string) error {
 	managers := map[string][]string{
 		"winget": {"install", "--exact", "--accept-package-agreements", "--accept-source-agreements", "--id"},
 		"scoop":  {"install"},
-		"choco":  {"install", "-y"},
+		// Without the flag choco may exit with the package's own code, such
+		// as 3010 (success, reboot required).
+		"choco": {"install", "-y", "--ignore-package-exit-codes"},
 	}
+	var failures []error
 	for _, p := range pkgs {
 		args, managed := managers[p.Kind]
 		if !managed {
@@ -262,10 +268,16 @@ func InstallBrewfileAll(path string) error {
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
 		if err := cmd.Run(); err != nil {
+			// winget also exits non-zero for results that leave the package
+			// installed. The install names no source, so neither does the check.
+			if p.Kind == "winget" && pkgmanager.WingetInstalledAnySource(p.ID) {
+				continue
+			}
 			notice.Emit(notice.Plain, "  %s %s failed: %v", p.Kind, p.ID, err)
+			failures = append(failures, fmt.Errorf("%s %s: %w", p.Kind, p.ID, err))
 		}
 	}
-	return nil
+	return errors.Join(failures...)
 }
 
 func mustParse(path string) []Package {
