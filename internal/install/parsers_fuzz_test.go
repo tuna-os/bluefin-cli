@@ -33,6 +33,8 @@ func FuzzParseBrewfile(f *testing.F) {
 	f.Add([]byte("tap \"ublue-os/tap\"\n# comment\nbrew \"ripgrep\"\ncask \"ublue-os/tap/wallpapers\", args: { x: 1 }\n"))
 	f.Add([]byte("winget \"Git.Git\"\r\nscoop \"fd\"\r\nchoco \"bat\"\r\nflatpak \"org.gnome.Boxes\""))
 	f.Add([]byte("brew \"unterminated\nbrew \"\"\nbrew \"tap/\"\nbrew \"日本語\""))
+	f.Add([]byte("tap 'ublue-os/tap'\nbrew 'jq'\ncask 'firefox' # \"quoted\"\nbrew 'a/b/c', args: [\"HEAD\"]\n"))
+	f.Add([]byte("brew 'unterminated\nbrew ''\nbrew 'mismatched\"\n"))
 	f.Add([]byte{})
 
 	f.Fuzz(func(t *testing.T, data []byte) {
