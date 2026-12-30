@@ -92,3 +92,31 @@ exit 194
 		t.Fatalf("successful choco install reported as failed: %v", err)
 	}
 }
+
+// A Microsoft Store package is in the msstore source, so a `winget list` that
+// is limited to the winget source does not show it.
+func TestInstallBrewfileAllAcceptsInstalledStorePackage(t *testing.T) {
+	_, path := stubManagers(t, "winget \"9NBLGGH4NNS1\"\n", map[string]string{
+		"winget": `[ "$1" = list ] || exit 43
+case "$*" in *"--source winget"*) exit 20 ;; esac
+echo "Name          Id            Version"
+echo "-----------------------------------"
+echo "App Installer 9NBLGGH4NNS1  1.0"
+`,
+	})
+
+	if err := InstallBrewfileAll(path); err != nil {
+		t.Fatalf("installed Store package reported as failed: %v", err)
+	}
+}
+
+func TestInstallBrewfileAllReportsMissingWingetPackage(t *testing.T) {
+	_, path := stubManagers(t, "winget \"No.Such\"\n", map[string]string{
+		"winget": "exit 20\n",
+	})
+
+	err := InstallBrewfileAll(path)
+	if err == nil || !strings.Contains(err.Error(), "winget No.Such") {
+		t.Fatalf("error = %v, want it to name the winget package", err)
+	}
+}

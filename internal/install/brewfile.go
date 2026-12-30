@@ -268,8 +268,9 @@ func InstallBrewfileAll(path string) error {
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
 		if err := cmd.Run(); err != nil {
-			// winget also exits non-zero for results that leave the package installed.
-			if p.Kind == "winget" && pkgmanager.WingetInstalled(p.ID) {
+			// winget also exits non-zero for results that leave the package
+			// installed. The install names no source, so neither does the check.
+			if p.Kind == "winget" && pkgmanager.WingetInstalledAnySource(p.ID) {
 				continue
 			}
 			notice.Emit(notice.Plain, "  %s %s failed: %v", p.Kind, p.ID, err)
