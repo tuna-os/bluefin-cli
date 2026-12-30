@@ -123,6 +123,38 @@ func TestAddToBrewfile_AppendsToExistingEntries(t *testing.T) {
 	}
 }
 
+func TestAddToBrewfile_NoTrailingNewline(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "Brewfile")
+	if err := os.WriteFile(path, []byte(`brew "jq"`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := AddToBrewfile(path, "git", "brew"); err != nil {
+		t.Fatalf("AddToBrewfile: %v", err)
+	}
+	data, _ := os.ReadFile(path)
+	if want := "brew \"jq\"\nbrew \"git\"\n"; string(data) != want {
+		t.Errorf("Brewfile = %q, want %q", data, want)
+	}
+}
+
+func TestAddToBrewfile_SameNameOtherKind(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "Brewfile")
+	if err := os.WriteFile(path, []byte("brew \"docker\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	const want = "brew \"docker\"\ncask \"docker\"\n"
+	// The second add has the same kind and name, so it changes nothing.
+	for range 2 {
+		if err := AddToBrewfile(path, "docker", "cask"); err != nil {
+			t.Fatalf("AddToBrewfile: %v", err)
+		}
+		data, _ := os.ReadFile(path)
+		if string(data) != want {
+			t.Errorf("Brewfile = %q, want %q", data, want)
+		}
+	}
+}
+
 func TestRemoveFromBrewfile_RemovesOnlyMatchingEntries(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "Brewfile")
 	content := "tap \"foo/bar\"\nbrew \"git\"\nbrew \"jq\"\ncask \"firefox\"\n# keep me\n"
