@@ -130,16 +130,18 @@ func parseBrewfileLine(line string) (Package, bool) {
 	return Package{Name: displayID, ID: name, Kind: kind}, true
 }
 
+// extractQuotedName returns the first quoted string on the line. A Brewfile is
+// Ruby, so either quote character opens it and only the same one closes it.
 func extractQuotedName(line string) string {
-	start := strings.Index(line, `"`)
+	start := strings.IndexAny(line, `"'`)
 	if start < 0 {
 		return ""
 	}
-	end := strings.Index(line[start+1:], `"`)
-	if end < 0 {
+	name, _, closed := strings.Cut(line[start+1:], line[start:start+1])
+	if !closed {
 		return ""
 	}
-	return line[start+1 : start+1+end]
+	return name
 }
 
 // MarkInstalled annotates packages with their installed status.

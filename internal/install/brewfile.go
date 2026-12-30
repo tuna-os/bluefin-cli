@@ -66,8 +66,12 @@ func AddToBrewfile(path, name, kind string) error {
 	if err := validatePackageName(name); err != nil {
 		return err
 	}
+	data, err := os.ReadFile(path)
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
 	for _, p := range mustParse(path) {
-		if p.ID == name {
+		if p.ID == name && p.Kind == kind {
 			notice.Emit(notice.Plain, "%s already in %s", name, path)
 			return nil
 		}
@@ -77,7 +81,12 @@ func AddToBrewfile(path, name, kind string) error {
 		return err
 	}
 	defer func() { _ = f.Close() }()
-	if _, err := fmt.Fprintf(f, "%s \"%s\"\n", kind, name); err != nil {
+	// Don't glue the entry onto an unterminated last line.
+	sep := ""
+	if len(data) > 0 && data[len(data)-1] != '\n' {
+		sep = "\n"
+	}
+	if _, err := fmt.Fprintf(f, "%s%s \"%s\"\n", sep, kind, name); err != nil {
 		return err
 	}
 	notice.Emit(notice.Plain, "Added %s %q to %s", kind, name, path)

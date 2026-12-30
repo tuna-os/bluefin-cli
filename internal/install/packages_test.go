@@ -2,6 +2,8 @@ package install
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -176,5 +178,42 @@ func TestParseBrewfileReader_Error(t *testing.T) {
 	}
 	if !errors.Is(err, wantErr) {
 		t.Fatalf("error = %v, want %v", err, wantErr)
+	}
+}
+func TestParseBrewfileLineQuotes(t *testing.T) {
+	tests := []struct {
+		line, kind, id string // an empty id means the line is rejected
+	}{
+		{`brew 'jq'`, "brew", "jq"},
+		{`cask 'firefox'`, "cask", "firefox"},
+		{`brew 'a/b/c', args: ["HEAD"]`, "brew", "a/b/c"},
+		{`brew "jq", args: ['HEAD'] # it's`, "brew", "jq"},
+		{`brew 'jq' # the "json" tool`, "brew", "jq"},
+		{`brew 'jq`, "", ""},
+		{`brew 'jq"`, "", ""},
+		{`brew "jq'`, "", ""},
+	}
+	for _, tt := range tests {
+		pkg, ok := parseBrewfileLine(tt.line)
+		if ok != (tt.id != "") || pkg.ID != tt.id || pkg.Kind != tt.kind {
+			t.Errorf("parseBrewfileLine(%q) = %+v, %v; want kind %q, ID %q", tt.line, pkg, ok, tt.kind, tt.id)
+		}
+	}
+}
+
+func TestRemoveFromBrewfileSingleQuoted(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "Brewfile")
+	if err := os.WriteFile(path, []byte("tap 'a/b'\nbrew 'jq'\ncask 'firefox'\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := RemoveFromBrewfile(path, []string{"jq"}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "tap 'a/b'\ncask 'firefox'\n"; string(got) != want {
+		t.Errorf("Brewfile = %q, want %q", got, want)
 	}
 }
