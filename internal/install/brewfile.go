@@ -233,7 +233,9 @@ func InstallBrewfileAll(path string) error {
 	managers := map[string][]string{
 		"winget": {"install", "--exact", "--accept-package-agreements", "--accept-source-agreements", "--id"},
 		"scoop":  {"install"},
-		"choco":  {"install", "-y"},
+		// Without the flag choco may exit with the package's own code, such
+		// as 3010 (success, reboot required).
+		"choco": {"install", "-y", "--ignore-package-exit-codes"},
 	}
 	var failures []error
 	for _, p := range pkgs {

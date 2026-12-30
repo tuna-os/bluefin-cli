@@ -32,7 +32,7 @@ func stubManagers(t *testing.T, brewfile string, stubs map[string]string) (dir, 
 
 func TestInstallBrewfileAllReportsFailedPackages(t *testing.T) {
 	dir, path := stubManagers(t, "choco \"bad\"\nchoco \"good\"\nchoco \"worse\"\n", map[string]string{
-		"choco": `echo "$3" >> "${0%/*}/log"; [ "$3" = good ]` + "\n",
+		"choco": `echo "$4" >> "${0%/*}/log"; [ "$4" = good ]` + "\n",
 	})
 
 	err := InstallBrewfileAll(path)
@@ -75,5 +75,20 @@ echo "Git   Git.Git  2.0"
 
 	if err := InstallBrewfileAll(path); err != nil {
 		t.Fatalf("installed winget package reported as failed: %v", err)
+	}
+}
+
+// Chocolatey can pass a package's own exit code through, so a good install that
+// needs a reboot exits 3010 or 1641 unless choco is told to ignore those codes.
+// A shell cannot exit with them, so the stub fails whenever the flag is missing.
+func TestInstallBrewfileAllIgnoresChocoPackageExitCodes(t *testing.T) {
+	_, path := stubManagers(t, "choco \"reboots\"\n", map[string]string{
+		"choco": `for a in "$@"; do [ "$a" = --ignore-package-exit-codes ] && exit 0; done
+exit 194
+`,
+	})
+
+	if err := InstallBrewfileAll(path); err != nil {
+		t.Fatalf("successful choco install reported as failed: %v", err)
 	}
 }
