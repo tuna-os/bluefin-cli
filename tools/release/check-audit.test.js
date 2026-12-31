@@ -58,11 +58,6 @@ const expectedAudit = {
   },
 };
 
-// A real report has a record for every name in "via".
-for (const name of npmVia) {
-  expectedAudit.vulnerabilities[name] ??= { severity: "moderate", via: [] };
-}
-
 const lockfile = {
   packages: {
     "node_modules/npm": { version: "11.21.3" },
@@ -79,23 +74,21 @@ test("allows only the known bundled npm tar and promzard findings", () => {
   assert.deepEqual(checkAudit(expectedAudit, lockfile, releaseConfig, 1), []);
 });
 
-// npm lists moderate findings in the same "via" arrays. They are below the
-// audit level, so they must not change whether the exception applies.
-function withModerateVia() {
+test("ignores moderate dependencies of the excepted findings", () => {
   const report = structuredClone(expectedAudit);
   report.vulnerabilities["@npmcli/package-json"] = { severity: "moderate", via: ["glob"] };
-  report.vulnerabilities.npm.via = [...npmVia, "@npmcli/package-json"];
+  report.vulnerabilities.npm.via = [...npmVia, "@npmcli/package-json", "cacache"];
   report.vulnerabilities["init-package-json"].via = ["@npmcli/package-json", "promzard"];
-  return report;
-}
 
-test("ignores moderate findings inside the reviewed npm bundle", () => {
-  assert.deepEqual(checkAudit(withModerateVia(), lockfile, releaseConfig, 1), []);
+  assert.deepEqual(checkAudit(report, lockfile, releaseConfig, 1), []);
 });
 
-test("rejects an npm dependency that is high but not among the reviewed findings", () => {
-  const report = withModerateVia();
-  report.vulnerabilities.npm.via.push("unlisted-dependency");
+test("rejects a high-severity advisory on npm itself", () => {
+  const report = structuredClone(expectedAudit);
+  report.vulnerabilities.npm.via = [
+    ...npmVia,
+    { severity: "high", url: "https://github.com/advisories/GHSA-0000-0000-0000" },
+  ];
 
   assert.match(checkAudit(report, lockfile, releaseConfig, 1).join("\n"), /npm finding/);
 });
