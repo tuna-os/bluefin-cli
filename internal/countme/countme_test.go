@@ -597,9 +597,8 @@ func TestCount_PingFailure_LeavesWindowUnchanged(t *testing.T) {
 	statePath := sandboxHome(t)
 	t.Setenv(optOutEnvVar, "")
 
-	// A closed server: the request fails at the transport level, which is what
-	// sendPing actually reports on. (An HTTP 500 is not currently treated as a
-	// failure by sendPing, which only checks the transport error.)
+	// A closed server: the request fails at the transport level. HTTP error
+	// statuses are covered by TestCount_HTTPErrorStatus_LeavesWindowUnrecorded.
 	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 	url := server.URL
 	server.Close()
@@ -621,6 +620,34 @@ func TestCount_PingFailure_LeavesWindowUnchanged(t *testing.T) {
 	}
 	if got.Window != seed.Window {
 		t.Errorf("a failed ping still advanced Window to %d, want %d left alone so the next run retries", got.Window, seed.Window)
+	}
+}
+
+// TestCount_HTTPErrorStatus_LeavesWindowUnrecorded an error reply is not a
+// counted ping: no window is recorded, so the next run retries.
+func TestCount_HTTPErrorStatus_LeavesWindowUnrecorded(t *testing.T) {
+	for _, status := range []int{http.StatusNotFound, http.StatusServiceUnavailable} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			statePath := sandboxHome(t)
+			hits := stubMetalink(t, status)
+			t.Setenv(optOutEnvVar, "")
+
+			Count("0.0.3")
+
+			got, err := loadState(statePath)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.Window != 0 {
+				t.Errorf("status %d recorded Window = %d, want none", status, got.Window)
+			}
+
+			Count("0.0.3")
+
+			if *hits != 2 {
+				t.Errorf("status %d: got %d ping(s), want 2 (the second call must retry)", status, *hits)
+			}
+		})
 	}
 }
 
