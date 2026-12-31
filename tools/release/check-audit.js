@@ -1,23 +1,9 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-const expectedNpmDependencies = [
-  "@npmcli/arborist",
-  "@npmcli/config",
-  "@npmcli/map-workspaces",
-  "@npmcli/metavuln-calculator",
-  "@sigstore/tuf",
-  "glob",
-  "init-package-json",
-  "libnpmdiff",
-  "libnpmexec",
-  "libnpmfund",
-  "libnpmpack",
-  "libnpmpublish",
-  "minimatch",
-  "pacote",
-  "tar",
-];
+// Only the high-severity causes of the npm finding. npm audit also lists every
+// moderate bundled dependency, which changes with each new advisory.
+const expectedNpmDependencies = ["init-package-json", "tar"];
 
 const allowedTarAdvisories = new Set([
   "https://github.com/advisories/GHSA-25mm-r35j-6hgm",
@@ -86,12 +72,20 @@ function checkAudit(report, lockfile, releaseConfig, auditStatus) {
     return errors;
   }
 
+  // A string names a dependency; an object is an advisory on the package itself.
+  const highVia = (vulnerability) =>
+    vulnerability.via.filter((item) =>
+      typeof item === "string"
+        ? highNames.includes(item)
+        : ["high", "critical"].includes(item.severity),
+    );
+
   const npm = vulnerabilities.npm;
-  const npmVia = npm.via.slice().sort();
+  const npmVia = highVia(npm).sort();
   if (
     npm.severity !== "high" ||
     JSON.stringify(npm.nodes) !== JSON.stringify(["node_modules/npm"]) ||
-    JSON.stringify(npmVia) !== JSON.stringify(expectedNpmDependencies.slice().sort()) ||
+    JSON.stringify(npmVia) !== JSON.stringify(expectedNpmDependencies) ||
     lockfile?.packages?.["node_modules/npm"]?.version !== "11.21.3"
   ) {
     errors.push("npm finding does not match the reviewed npm@11.21.3 dependency tree");
@@ -132,7 +126,7 @@ function checkAudit(report, lockfile, releaseConfig, auditStatus) {
     promzardAdvisories.some((item) => item.url !== allowedPromzardAdvisory) ||
     JSON.stringify(initPackageJson.nodes) !==
       JSON.stringify(["node_modules/npm/node_modules/init-package-json"]) ||
-    JSON.stringify(initPackageJson.via) !== JSON.stringify(["promzard"])
+    JSON.stringify(highVia(initPackageJson)) !== JSON.stringify(["promzard"])
   ) {
     errors.push(
       "promzard finding does not match the reviewed bundled promzard@3.0.1 version, path, or advisory",

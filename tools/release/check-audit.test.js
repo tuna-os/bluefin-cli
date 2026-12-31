@@ -74,6 +74,25 @@ test("allows only the known bundled npm tar and promzard findings", () => {
   assert.deepEqual(checkAudit(expectedAudit, lockfile, releaseConfig, 1), []);
 });
 
+test("ignores moderate dependencies of the excepted findings", () => {
+  const report = structuredClone(expectedAudit);
+  report.vulnerabilities["@npmcli/package-json"] = { severity: "moderate", via: ["glob"] };
+  report.vulnerabilities.npm.via = [...npmVia, "@npmcli/package-json", "cacache"];
+  report.vulnerabilities["init-package-json"].via = ["@npmcli/package-json", "promzard"];
+
+  assert.deepEqual(checkAudit(report, lockfile, releaseConfig, 1), []);
+});
+
+test("rejects a high-severity advisory on npm itself", () => {
+  const report = structuredClone(expectedAudit);
+  report.vulnerabilities.npm.via = [
+    ...npmVia,
+    { severity: "high", url: "https://github.com/advisories/GHSA-0000-0000-0000" },
+  ];
+
+  assert.match(checkAudit(report, lockfile, releaseConfig, 1).join("\n"), /npm finding/);
+});
+
 test("rejects a high-severity finding outside the npm bundle", () => {
   const report = structuredClone(expectedAudit);
   report.vulnerabilities["cross-spawn"] = {
