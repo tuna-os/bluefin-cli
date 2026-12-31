@@ -164,7 +164,7 @@ func updateKittyFont(configDir, family string) error {
 	content := string(existing)
 	newLine := fmt.Sprintf("font_family %s", family)
 
-	if strings.Contains(content, "font_family") {
+	if hasActiveKey(content, "font_family") {
 		content = replaceKeyLine(content, "font_family", newLine)
 	} else {
 		content = strings.TrimRight(content, "\n") + "\n" + newLine + "\n"
@@ -191,9 +191,9 @@ func updateWezTermFont(configDir, family string) error {
 
 	// Match config.font = ... but not config.font_size etc.
 	fontKey := "config.font "
-	if strings.Contains(content, fontKey) {
+	if hasActiveKey(content, fontKey) {
 		content = replaceKeyLine(content, fontKey, newLine)
-	} else if strings.Contains(content, "config.font=") {
+	} else if hasActiveKey(content, "config.font=") {
 		content = replaceKeyLine(content, "config.font=", newLine)
 	} else {
 		// Insert before the return config line
@@ -213,6 +213,17 @@ func updateWezTermFont(configDir, family string) error {
 }
 
 // --- helpers -----------------------------------------------------------
+
+// hasActiveKey reports whether a line in content starts with 'key', i.e.
+// whether replaceKeyLine has something to replace. Commented lines don't count.
+func hasActiveKey(content, key string) bool {
+	for _, line := range strings.Split(content, "\n") {
+		if strings.HasPrefix(strings.TrimSpace(line), key) {
+			return true
+		}
+	}
+	return false
+}
 
 // replaceKeyLine replaces lines starting with 'key' in content with newLine.
 func replaceKeyLine(content, key, newLine string) string {
