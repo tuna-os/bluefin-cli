@@ -68,7 +68,7 @@ type State struct {
 
 // Count sends a countme ping if a new weekly window has started since the last
 // ping. It is safe to call on every startup — it is a no-op unless needed.
-// Network errors are silently swallowed; the state is only updated on success.
+// Network and HTTP errors are silently swallowed; the state is only updated on success.
 //
 // This function is intended to be called in a goroutine so it does not block
 // the CLI startup.
@@ -109,7 +109,7 @@ func Count(cliVersion string) {
 	bucket := ageBucket(epochWindow, curWindow)
 
 	if err := sendPing(cliVersion, bucket); err != nil {
-		// Network failure — leave state unchanged so we retry next run.
+		// Ping failed — leave state unchanged so we retry next run.
 		return
 	}
 
@@ -249,6 +249,9 @@ func sendPing(cliVersion string, bucket int) error {
 	defer func() {
 		_ = resp.Body.Close()
 	}()
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		return fmt.Errorf("countme ping: unexpected status %s", resp.Status)
+	}
 	return nil
 }
 

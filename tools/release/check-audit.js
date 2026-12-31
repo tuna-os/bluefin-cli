@@ -1,8 +1,8 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-// Only high and critical entries of a `via` list are compared: new moderate
-// advisories in the bundle extend those lists without changing the exception.
+// Only the high-severity causes of the npm finding. npm audit also lists every
+// moderate bundled dependency, which changes with each new advisory.
 const expectedNpmDependencies = ["init-package-json", "tar"];
 
 const allowedTarAdvisories = new Set([
@@ -72,11 +72,12 @@ function checkAudit(report, lockfile, releaseConfig, auditStatus) {
     return errors;
   }
 
+  // A string names a dependency; an object is an advisory on the package itself.
   const highVia = (vulnerability) =>
     vulnerability.via.filter((item) =>
-      ["high", "critical"].includes(
-        typeof item === "string" ? vulnerabilities[item]?.severity : item.severity,
-      ),
+      typeof item === "string"
+        ? highNames.includes(item)
+        : ["high", "critical"].includes(item.severity),
     );
 
   const npm = vulnerabilities.npm;

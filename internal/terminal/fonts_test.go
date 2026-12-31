@@ -311,3 +311,54 @@ func TestUpdateGhosttyFontIgnoresReversedManagedMarkers(t *testing.T) {
 		t.Errorf("expected reversed markers and their contents to remain untouched, got: %s", got)
 	}
 }
+
+func TestUpdateKittyFontCommentedSetting(t *testing.T) {
+	dir := t.TempDir()
+	cfgPath := filepath.Join(dir, "kitty.conf")
+	initial := "# font_family monospace\nfont_size 12\n"
+	if err := os.WriteFile(cfgPath, []byte(initial), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := updateKittyFont(dir, "Hack Nerd Font"); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := os.ReadFile(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := initial + "font_family Hack Nerd Font\n"
+	if string(got) != want {
+		t.Errorf("config = %q, want %q", got, want)
+	}
+}
+
+func TestUpdateWezTermFontCommentedSetting(t *testing.T) {
+	for _, comment := range []string{
+		"-- config.font = wezterm.font 'X'",
+		"-- config.font=wezterm.font 'X'",
+	} {
+		t.Run(comment, func(t *testing.T) {
+			dir := t.TempDir()
+			cfgPath := filepath.Join(dir, ".wezterm.lua")
+			initial := "local config = {}\n" + comment + "\nreturn config\n"
+			if err := os.WriteFile(cfgPath, []byte(initial), 0o644); err != nil {
+				t.Fatal(err)
+			}
+
+			if err := updateWezTermFont(dir, "Hack Nerd Font"); err != nil {
+				t.Fatal(err)
+			}
+
+			got, err := os.ReadFile(cfgPath)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := "local config = {}\n" + comment + "\nconfig.font = wezterm.font 'Hack Nerd Font'\nreturn config\n"
+			if string(got) != want {
+				t.Errorf("config = %q, want %q", got, want)
+			}
+		})
+	}
+}
