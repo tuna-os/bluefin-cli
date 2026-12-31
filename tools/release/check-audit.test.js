@@ -58,6 +58,11 @@ const expectedAudit = {
   },
 };
 
+// A real report has a record for every name in "via".
+for (const name of npmVia) {
+  expectedAudit.vulnerabilities[name] ??= { severity: "moderate", via: [] };
+}
+
 const lockfile = {
   packages: {
     "node_modules/npm": { version: "11.21.3" },
@@ -72,6 +77,27 @@ const releaseConfig = {
 
 test("allows only the known bundled npm tar and promzard findings", () => {
   assert.deepEqual(checkAudit(expectedAudit, lockfile, releaseConfig, 1), []);
+});
+
+// npm lists moderate findings in the same "via" arrays. They are below the
+// audit level, so they must not change whether the exception applies.
+function withModerateVia() {
+  const report = structuredClone(expectedAudit);
+  report.vulnerabilities["@npmcli/package-json"] = { severity: "moderate", via: ["glob"] };
+  report.vulnerabilities.npm.via = [...npmVia, "@npmcli/package-json"];
+  report.vulnerabilities["init-package-json"].via = ["@npmcli/package-json", "promzard"];
+  return report;
+}
+
+test("ignores moderate findings inside the reviewed npm bundle", () => {
+  assert.deepEqual(checkAudit(withModerateVia(), lockfile, releaseConfig, 1), []);
+});
+
+test("rejects an npm dependency that is high but not among the reviewed findings", () => {
+  const report = withModerateVia();
+  report.vulnerabilities.npm.via.push("unlisted-dependency");
+
+  assert.match(checkAudit(report, lockfile, releaseConfig, 1).join("\n"), /npm finding/);
 });
 
 test("rejects a high-severity finding outside the npm bundle", () => {
