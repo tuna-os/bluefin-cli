@@ -4,7 +4,11 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
+
+	"github.com/pelletier/go-toml/v2"
 )
 
 // ConfiguredTerminal holds a detected terminal and its font-ready status.
@@ -130,19 +134,21 @@ func updateAlacrittyFont(configDir, family string) error {
 		return err
 	}
 
-	content := string(existing)
-	newFontLine := fmt.Sprintf(`family = "%s"`, family)
+	content := setAlacrittyFontFamily(string(existing), family)
 
-	// Check if [font] section exists and has a "normal" sub-table
-	if strings.Contains(content, "[font]") {
-		content = replaceOrInsertTOMLKey(content, "[font]", "family", newFontLine)
-	} else {
-		// Add a [font] section at the end
-		content = strings.TrimRight(content, "\n") + "\n\n[font]\n" + newFontLine + "\n"
+	// The edit is line based, so check the result before touching the file:
+	// a layout it cannot handle must not be reported as success.
+	var cfg struct {
+		Font struct {
+			Family any `toml:"family"`
+			Normal struct {
+				Family string `toml:"family"`
+			} `toml:"normal"`
+		} `toml:"font"`
 	}
-
-	if strings.Contains(content, "[font.normal]") {
-		content = replaceOrInsertTOMLKey(content, "[font.normal]", "family", newFontLine)
+	if err := toml.Unmarshal([]byte(content), &cfg); err != nil ||
+		cfg.Font.Family != nil || cfg.Font.Normal.Family != family {
+		return fmt.Errorf("cannot update %s automatically; set font.normal.family to %q by hand", cfgPath, family)
 	}
 
 	if err := os.WriteFile(cfgPath, []byte(content), 0o644); err != nil {
@@ -150,6 +156,92 @@ func updateAlacrittyFont(configDir, family string) error {
 	}
 	fmt.Printf("Alacritty font set to %q in %s\n", family, cfgPath)
 	return nil
+}
+
+var (
+	tomlHeaderRe = regexp.MustCompile(`^\s*\[+([^\[\]]+)\]+\s*(#.*)?$`)
+	tomlKeyRe    = regexp.MustCompile(`^(\s*)([\w."' \t-]+?)\s*=\s*(.*)$`)
+	tomlStringRe = regexp.MustCompile(`"(\\.|[^"\\])*"|'[^']*'`)
+	inlineFamily = regexp.MustCompile(`([{,]\s*family\s*=\s*)("(\\.|[^"\\])*"|'[^']*')`)
+)
+
+// tomlPath normalizes a (possibly dotted or quoted) TOML key.
+func tomlPath(key string) string {
+	parts := strings.Split(key, ".")
+	for i, p := range parts {
+		parts[i] = strings.Trim(strings.TrimSpace(p), `"'`)
+	}
+	return strings.Join(parts, ".")
+}
+
+// setAlacrittyFontFamily sets font.normal.family, preserving the rest of the
+// file. It also drops the font.family key that earlier versions wrote, which
+// Alacritty does not know.
+func setAlacrittyFontFamily(content, family string) string {
+	value := fmt.Sprintf("%q", family)
+	eol := ""
+	if strings.Contains(content, "\r\n") {
+		eol = "\r"
+	}
+
+	var out []string
+	table := ""
+	found := false
+	insertAt, insertLine := -1, ""
+	for _, line := range strings.Split(content, "\n") {
+		if m := tomlHeaderRe.FindStringSubmatch(line); m != nil {
+			table = tomlPath(m[1])
+			out = append(out, line)
+			if table == "font.normal" {
+				insertAt, insertLine = len(out), "family = "+value
+			}
+			continue
+		}
+		m := tomlKeyRe.FindStringSubmatchIndex(line)
+		if m == nil {
+			out = append(out, line)
+			continue
+		}
+		key := line[m[4]:m[5]]
+		path := tomlPath(key)
+		if table != "" {
+			path = table + "." + path
+		}
+		head, val := line[:m[6]], line[m[6]:]
+		switch {
+		case path == "font.family":
+			continue
+		case path == "font.normal.family":
+			if loc := tomlStringRe.FindStringIndex(val); loc != nil {
+				line = head + val[:loc[0]] + value + val[loc[1]:]
+				found = true
+			}
+		case path == "font.normal" && strings.HasPrefix(val, "{"):
+			if loc := inlineFamily.FindStringSubmatchIndex(val); loc != nil {
+				val = val[:loc[4]] + value + val[loc[5]:]
+			} else if rest := strings.TrimSpace(val[1:]); strings.HasPrefix(rest, "}") {
+				val = "{ family = " + value + " " + rest
+			} else {
+				val = "{ family = " + value + ", " + rest + eol
+			}
+			line = head + val
+			found = true
+		case strings.HasPrefix(path, "font.normal.") && insertAt < 0:
+			// Dotted keys define the table, so add a sibling rather than a header.
+			prefix := key[:strings.LastIndex(key, ".")+1]
+			insertAt, insertLine = len(out), line[m[2]:m[3]]+prefix+"family = "+value
+		}
+		out = append(out, line)
+	}
+
+	switch {
+	case found:
+	case insertAt >= 0:
+		out = slices.Insert(out, insertAt, insertLine+eol)
+	default:
+		return strings.TrimRight(strings.Join(out, "\n"), "\r\n") + eol + "\n" + eol + "\n[font.normal]" + eol + "\nfamily = " + value + eol + "\n"
+	}
+	return strings.Join(out, "\n")
 }
 
 // --- Kitty -------------------------------------------------------------
@@ -240,33 +332,4 @@ func replaceKeyLine(content, key, newLine string) string {
 		}
 	}
 	return strings.Join(out, "\n")
-}
-
-// replaceOrInsertTOMLKey replaces a key under the given TOML section header.
-// If the key doesn't exist after the header, it appends it before the next
-// section or EOF.
-func replaceOrInsertTOMLKey(content, section, key, line string) string {
-	secIdx := strings.Index(content, section)
-	if secIdx < 0 {
-		return content
-	}
-	// Find the start of the next section (a line starting with [)
-	rest := content[secIdx+len(section):]
-	nextSec := strings.Index(rest, "\n[")
-	var sectionBody string
-	if nextSec >= 0 {
-		sectionBody = rest[:nextSec]
-	} else {
-		sectionBody = rest
-	}
-
-	// Replace existing key within the section body
-	if strings.Contains(sectionBody, key) {
-		newBody := replaceKeyLine(sectionBody, key, line)
-		return content[:secIdx+len(section)] + newBody + content[secIdx+len(section)+len(sectionBody):]
-	}
-
-	// Insert after the section header
-	insertPos := secIdx + len(section)
-	return content[:insertPos] + "\n" + line + content[insertPos:]
 }

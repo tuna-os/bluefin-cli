@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/pelletier/go-toml/v2"
 )
 
 func TestReplaceKeyLine(t *testing.T) {
@@ -55,69 +57,105 @@ func TestReplaceKeyLine(t *testing.T) {
 	}
 }
 
-func TestReplaceOrInsertTOMLKey(t *testing.T) {
+func TestUpdateAlacrittyFont(t *testing.T) {
+	const font = "JetBrainsMono Nerd Font"
 	tests := []struct {
-		name    string
-		content string
-		section string
-		key     string
-		line    string
-		want    string
+		name      string
+		content   string
+		wantSize  int64
+		wantStyle string
 	}{
+		{name: "no font section", content: "[window]\nopacity = 1.0\n"},
+		{name: "font with only size", content: "[font]\nsize = 12\n", wantSize: 12},
 		{
-			name:    "replaces key under section",
-			content: "[font]\nfamily = \"A\"\n",
-			section: "[font]",
-			key:     "family",
-			line:    `family = "B"`,
-			want:    "[font]\nfamily = \"B\"\n",
+			name:      "inline normal table",
+			content:   "[font]\nnormal = { family = \"Old\", style = \"Regular\" }\n",
+			wantStyle: "Regular",
 		},
 		{
-			name:    "inserts key when missing under section",
-			content: "[font]\nsize = 12\n",
-			section: "[font]",
-			key:     "family",
-			line:    `family = "B"`,
-			want:    "[font]\nfamily = \"B\"\nsize = 12\n",
+			name:      "inline normal table without family",
+			content:   "[font]\nnormal = { style = \"Regular\" }\n",
+			wantStyle: "Regular",
 		},
 		{
-			name:    "inserts before next section",
-			content: "[font]\nsize = 12\n\n[colors]\nbg = \"#000\"\n",
-			section: "[font]",
-			key:     "family",
-			line:    `family = "B"`,
-			want:    "[font]\nfamily = \"B\"\nsize = 12\n\n[colors]\nbg = \"#000\"\n",
+			name:      "existing font.normal table",
+			content:   "[font]\nsize = 12\n\n[font.normal]\nfamily = 'Old' # mine\nstyle = \"Regular\"\n\n[font.bold]\nfamily = \"Bold\"\n",
+			wantSize:  12,
+			wantStyle: "Regular",
 		},
+		{
+			name:      "font.normal table without family",
+			content:   "[font.normal]\nstyle = \"Regular\"\n",
+			wantStyle: "Regular",
+		},
+		{
+			name:      "dotted normal keys",
+			content:   "[font]\nnormal.style = \"Regular\"\n",
+			wantStyle: "Regular",
+		},
+		{name: "stray family from earlier versions", content: "[font]\nfamily = \"Old\"\nsize = 12\n", wantSize: 12},
+		{name: "CRLF line endings", content: "[font]\r\nsize = 12\r\n", wantSize: 12},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := replaceOrInsertTOMLKey(tt.content, tt.section, tt.key, tt.line)
-			if got != tt.want {
-				t.Errorf("replaceOrInsertTOMLKey() = %q, want %q", got, tt.want)
+			dir := t.TempDir()
+			cfgPath := filepath.Join(dir, "alacritty.toml")
+			if err := os.WriteFile(cfgPath, []byte(tt.content), 0o644); err != nil {
+				t.Fatal(err)
+			}
+
+			if err := updateAlacrittyFont(dir, font); err != nil {
+				t.Fatal(err)
+			}
+
+			got, err := os.ReadFile(cfgPath)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var cfg struct {
+				Font map[string]any `toml:"font"`
+			}
+			if err := toml.Unmarshal(got, &cfg); err != nil {
+				t.Fatalf("invalid TOML: %v\n%s", err, got)
+			}
+			normal, _ := cfg.Font["normal"].(map[string]any)
+			if normal["family"] != font {
+				t.Errorf("font.normal.family = %v, want %q\n%s", normal["family"], font, got)
+			}
+			if _, ok := cfg.Font["family"]; ok {
+				t.Errorf("unexpected family key directly under font:\n%s", got)
+			}
+			if tt.wantSize != 0 && cfg.Font["size"] != tt.wantSize {
+				t.Errorf("font.size = %v, want %d", cfg.Font["size"], tt.wantSize)
+			}
+			if tt.wantStyle != "" && normal["style"] != tt.wantStyle {
+				t.Errorf("font.normal.style = %v, want %q", normal["style"], tt.wantStyle)
 			}
 		})
 	}
 }
 
-func TestUpdateAlacrittyFont(t *testing.T) {
-	dir := t.TempDir()
-	cfgPath := filepath.Join(dir, "alacritty.toml")
-	initial := "[font]\nfamily = \"OldFont\"\n"
-	if err := os.WriteFile(cfgPath, []byte(initial), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := updateAlacrittyFont(dir, "JetBrainsMono Nerd Font"); err != nil {
-		t.Fatal(err)
-	}
-
-	got, err := os.ReadFile(cfgPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(got), `family = "JetBrainsMono Nerd Font"`) {
-		t.Errorf("expected font family update, got: %s", got)
+func TestUpdateAlacrittyFontLeavesUnsupportedConfigUntouched(t *testing.T) {
+	for _, initial := range []string{
+		"font = { size = 12 }\n",
+		"[font\n",
+	} {
+		dir := t.TempDir()
+		cfgPath := filepath.Join(dir, "alacritty.toml")
+		if err := os.WriteFile(cfgPath, []byte(initial), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := updateAlacrittyFont(dir, "JetBrainsMono Nerd Font"); err == nil {
+			t.Errorf("%q: expected an error", initial)
+		}
+		got, err := os.ReadFile(cfgPath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(got) != initial {
+			t.Errorf("config changed: %q, want %q", got, initial)
+		}
 	}
 }
 
