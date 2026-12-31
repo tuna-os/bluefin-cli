@@ -144,3 +144,24 @@ test("rejects promzard findings outside the reviewed exception", () => {
     );
   }
 });
+
+test("ignores moderate findings inside the reviewed bundle", () => {
+  const report = structuredClone(expectedAudit);
+  for (const name of ["@npmcli/package-json", "cacache"]) {
+    report.vulnerabilities[name] = { severity: "moderate", via: [], nodes: [] };
+  }
+  report.vulnerabilities.npm.via = [...npmVia, "@npmcli/package-json", "cacache"];
+  report.vulnerabilities["init-package-json"].via = ["@npmcli/package-json", "promzard"];
+
+  assert.deepEqual(checkAudit(report, lockfile, releaseConfig, 1), []);
+});
+
+test("rejects a new high-severity advisory on npm itself", () => {
+  const report = structuredClone(expectedAudit);
+  report.vulnerabilities.npm.via = [
+    ...npmVia,
+    { severity: "high", url: "https://github.com/advisories/GHSA-0000-0000-0000" },
+  ];
+
+  assert.match(checkAudit(report, lockfile, releaseConfig, 1).join("\n"), /npm finding/);
+});
