@@ -4,8 +4,8 @@
   "description": "Pinned semantic-release toolchain for .github/workflows/automated-release.yml. Versions are bumped by Renovate.",
   "devDependencies": {
     "@semantic-release/commit-analyzer": "14.0.0",
-    "@semantic-release/exec": "8.0.0",
-    "@semantic-release/github": "13.0.0",
+    "@semantic-release/exec": "8.0.1",
+    "@semantic-release/github": "13.0.2",
     "@semantic-release/release-notes-generator": "15.0.1",
     "semantic-release": "25.0.9"
   }

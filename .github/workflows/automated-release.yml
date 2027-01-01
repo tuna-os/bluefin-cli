@@ -54,7 +54,7 @@ jobs:
       - name: Install GoReleaser
         uses: goreleaser/goreleaser-action@v7.3.0
         with:
-          version: v2.20.6
+          version: v2.20.7
           install-only: true
 
       - name: Semantic Release
