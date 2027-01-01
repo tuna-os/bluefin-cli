@@ -92,7 +92,7 @@ jobs:
         } >> "$GITHUB_STEP_SUMMARY"
 
     - name: Upload coverage
-      uses: codecov/codecov-action@v7.1.1
+      uses: codecov/codecov-action@v7.2.0
       with:
         files: ./coverage.txt
         flags: ${{ matrix.variant }}
@@ -777,7 +777,7 @@ jobs:
       with:
         # The same exact release as automated-release.yml, so this check
         # reads the config with the version that builds the release.
-        version: v2.20.6
+        version: v2.20.7
         install-only: true
 
     # Deprecation warnings (brews) are accepted; hard config errors fail.
