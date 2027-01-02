@@ -72,6 +72,11 @@ func LoadConfig(shell string) (*Config, error) {
 		return nil, fmt.Errorf("failed to parse config: %w", err)
 	}
 
+	// A JSON `null` unmarshals without error and leaves the map nil.
+	if config == nil {
+		config = Config{}
+	}
+
 	return &config, nil
 }
 

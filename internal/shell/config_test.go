@@ -154,3 +154,29 @@ func TestSaveConfig_StateSurvivesConfigDirCreation(t *testing.T) {
 			loaded.IsEnabled("Starship"), cfg.IsEnabled("Starship"))
 	}
 }
+
+func TestLoadConfigNull(t *testing.T) {
+	tmpHome := t.TempDir()
+	setTestHome(t, tmpHome)
+	t.Setenv("HOMEBREW_PREFIX", tmpHome)
+
+	path, err := getConfigPath()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("null"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	cfg, err := LoadConfig("bash")
+	if err != nil {
+		t.Fatalf("LoadConfig: %v", err)
+	}
+	if cfg == nil || *cfg == nil {
+		t.Fatal("LoadConfig returned a nil config")
+	}
+	cfg.SetEnabled("Eza", true)
+}
